@@ -16,6 +16,7 @@ const WORKLOAD_LABELS: Record<string, string> = {
 
 const STORAGE_LOCATION_LABELS: Record<string, string> = {
   'sofs':        'SOFS (Scale-Out File Server)',
+  'cluster-volume': 'Cluster volume (file server VM)',
   'azure-files': 'Azure Files',
   'external':    'External / Do Not Count',
 }

@@ -37,6 +37,11 @@ export function getSizingUsers(pool: AvdHostPool): number {
   return pool.concurrentUsers > 0 ? pool.concurrentUsers : pool.totalUsers
 }
 
+/** Profile storage that lives on this Azure Local cluster and counts toward its storage. */
+export function isClusterHostedProfileStorage(location: AvdHostPool['profileStorageLocation']): boolean {
+  return location === 'sofs' || location === 'cluster-volume'
+}
+
 export function getPoolsUsingSofs(inputs: AvdInputs): AvdHostPool[] {
   return inputs.pools.filter((pool) => pool.profileStorageLocation === 'sofs')
 }

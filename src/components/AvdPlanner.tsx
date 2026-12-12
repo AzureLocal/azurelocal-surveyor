@@ -16,9 +16,9 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Link } from './PlanLink'
-import { createDefaultAvdPool } from '../engine/avd-pools'
+import { createDefaultAvdPool, isClusterHostedProfileStorage } from '../engine/avd-pools'
 import { computeAvd } from '../engine/avd'
-import type { AvdHostPool, AvdPoolResult, AvdProfileStorageLocation, AvdWorkloadType } from '../engine/types'
+import type { AvdHostPool, AvdHostSizingMode, AvdPoolResult, AvdProfileStorageLocation, AvdWorkloadType } from '../engine/types'
 import { useSurveyorStore } from '../state/usePlanStore'
 
 const GOLD_IMAGE_SIZES = [
@@ -46,6 +46,7 @@ const READINESS_CHECKLIST = [
 
 const STORAGE_LOCATION_DESCRIPTIONS: Record<AvdProfileStorageLocation, string> = {
   'sofs': 'Dedicated Scale-Out File Server guest cluster. Profile storage lives on this Azure Local cluster — recommended for >200 users.',
+  'cluster-volume': 'SMB share on a volume of this cluster, served by a file server VM (not a Scale-Out File Server guest cluster). Counts toward cluster storage; add the file server VM as a virtual machine workload.',
   'azure-files': 'Azure Files share (Standard or Premium). Profiles survive cluster failure and are AD-integrated, but add latency and egress cost.',
   'external': 'Third-party NAS/SMB share external to Azure Local. Full control but additional infrastructure to manage.',
 }
@@ -108,7 +109,7 @@ export default function AvdPlanner() {
     })
   }
 
-  const isNotLocal = selectedPool.profileStorageLocation !== 'sofs'
+  const isNotLocal = !isClusterHostedProfileStorage(selectedPool.profileStorageLocation)
 
   if (!selectedPool || !selectedPoolResult) return null
 
@@ -221,6 +222,49 @@ export default function AvdPlanner() {
         </Field>
       </div>
 
+      {/* ── Session Host Size ── */}
+      <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div className="bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm font-semibold">Session Host Size</div>
+        <div className="px-4 py-4 space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="vCPU per session host" hint={`default ${selectedPoolResult.customHostSize ? 'preset for the workload type' : selectedPoolResult.vCpusPerHost}`}>
+              <input aria-label="vCPU per session host" type="number" min={1} className="input" value={selectedPool.sessionHostVCpus ?? selectedPoolResult.vCpusPerHost}
+                onChange={(e) => updateSelectedPool({ sessionHostVCpus: num(e, selectedPool.sessionHostVCpus ?? selectedPoolResult.vCpusPerHost) })} />
+            </Field>
+            <Field label="Memory per session host (GiB)">
+              <input aria-label="Memory per session host" type="number" min={1} className="input" value={selectedPool.sessionHostMemoryGB ?? selectedPoolResult.memoryPerHostGB}
+                onChange={(e) => updateSelectedPool({ sessionHostMemoryGB: num(e, selectedPool.sessionHostMemoryGB ?? selectedPoolResult.memoryPerHostGB) })} />
+            </Field>
+            <Field label="Session hosts are sized by">
+              <select aria-label="Session host sizing mode" className="input" value={selectedPoolResult.hostSizingMode}
+                onChange={(e) => updateSelectedPool({ hostSizingMode: e.target.value as AvdHostSizingMode })}>
+                <option value="users-per-host">Users per host</option>
+                <option value="host-count">Host count</option>
+              </select>
+            </Field>
+            {selectedPoolResult.hostSizingMode === 'host-count' ? (
+              <Field label="Session hosts">
+                <input aria-label="Session hosts" type="number" min={1} className="input" value={selectedPool.sessionHostCountInput ?? selectedPoolResult.sessionHostCount}
+                  onChange={(e) => updateSelectedPool({ sessionHostCountInput: num(e, selectedPool.sessionHostCountInput ?? selectedPoolResult.sessionHostCount) })} />
+              </Field>
+            ) : (
+              <Field label="Users per host" hint="0 = what the host size carries">
+                <input aria-label="Users per host" type="number" min={0} className="input" value={selectedPool.usersPerHostInput ?? 0} disabled={!selectedPool.multiSession}
+                  onChange={(e) => updateSelectedPool({ usersPerHostInput: num(e, selectedPool.usersPerHostInput ?? 0) })} />
+              </Field>
+            )}
+          </div>
+          <p className="text-xs text-gray-400">
+            The default is the preset for the workload type (Medium: 4 vCPU / 16 GiB, 8 users per host). Change the size and the users per host follow the CPU and memory each user needs; enter a host count to fix the number of hosts instead.
+          </p>
+          {selectedPoolResult.densityExceeded && (
+            <div className="rounded-md border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+              {selectedPoolResult.usersPerHost} users per host is more than {selectedPoolResult.vCpusPerHost} vCPU / {selectedPoolResult.memoryPerHostGB} GiB carries (CPU limit {selectedPoolResult.cpuLimitedUsersPerHost}, memory limit {selectedPoolResult.ramLimitedUsersPerHost}). Add hosts or enlarge them.
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* ── Session Host VM Storage ── */}
       <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div className="bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm font-semibold">Session Host VM Storage</div>
@@ -265,6 +309,7 @@ export default function AvdPlanner() {
               <select className="input" value={selectedPool.profileStorageLocation}
                 onChange={(e) => updateSelectedPool({ profileStorageLocation: e.target.value as AvdProfileStorageLocation })}>
                 <option value="sofs">SOFS (Scale-Out File Server)</option>
+                <option value="cluster-volume">Cluster volume (file server VM)</option>
                 <option value="azure-files">Azure Files</option>
                 <option value="external">External NAS / SMB</option>
               </select>
@@ -501,7 +546,7 @@ export default function AvdPlanner() {
         </div>
         <p className="px-4 py-2 text-xs text-gray-500 border-t border-gray-100 dark:border-gray-800">
           Limiting factor: <strong>{selectedPoolResult.limitingFactor === 'preset' ? 'Microsoft sizing preset' : selectedPoolResult.limitingFactor === 'cpu' ? 'CPU cores' : 'RAM'}</strong>.
-          Sizing uses <strong>{selectedPoolResult.usersPerHost} users/host</strong> (Microsoft preset).
+          Sizing uses <strong>{selectedPoolResult.usersPerHost} users/host</strong> ({selectedPoolResult.hostSizingMode === 'host-count' ? 'from the host count you entered' : selectedPoolResult.customHostSize ? 'from the session host size' : 'Microsoft preset'}).
         </p>
       </div>
 

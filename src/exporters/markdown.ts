@@ -200,16 +200,17 @@ export function generateMarkdown(state: Pick<SurveyorState, 'hardware' | 'advanc
     lines.push(`| Users | ${avd.totalUsers}${avd.totalConcurrentUsers > 0 ? ` (${avd.totalConcurrentUsers} concurrent sizing)` : ''} |`)
     lines.push(`| Workload model | ${state.avd.pools.length === 1 ? state.avd.pools[0].workloadType : 'Mixed across session host groups'} |`)
     lines.push(`| Session hosts | ${avd.sessionHostCount} (${avd.usersPerHost} users/host) |`)
+    if (avd.poolCount === 1) lines.push(`| Session host size | ${avd.vCpusPerHost} vCPU / ${avd.memoryPerHostGB} GiB (${avd.pools[0].customHostSize ? 'entered' : 'workload preset'}; ${avd.pools[0].hostSizingMode === 'host-count' ? 'host count entered' : 'sized by users per host'}) |`)
     lines.push(`| Limiting factor | ${avd.limitingFactor} |`)
     lines.push(`| Profile storage | ${round2(avd.profileStorageWithGrowthTB)} TB (${state.avd.growthBufferPct}% growth buffer) |`)
     if (avd.totalExternalStorageTB > 0) lines.push(`| External storage | ${round2(avd.totalExternalStorageTB)} TB |`)
     lines.push('')
 
     if (state.avd.pools.length > 1) {
-      lines.push('| Pool | Users | Hosts | Storage Location | Cluster Storage (TB) | External Storage (TB) |')
-      lines.push('|---|---:|---:|---|---:|---:|')
+      lines.push('| Pool | Users | Hosts | Host size | Storage Location | Cluster Storage (TB) | External Storage (TB) |')
+      lines.push('|---|---:|---:|---|---|---:|---:|')
       for (const pool of avd.pools) {
-        lines.push(`| ${pool.name} | ${pool.totalUsers}${pool.concurrentUsers > 0 ? ` (${pool.concurrentUsers} concurrent)` : ''} | ${pool.sessionHostCount} | ${pool.profileStorageLocation} | ${round2(pool.totalStorageTB)} | ${round2(pool.externalizedStorageTB)} |`)
+        lines.push(`| ${pool.name} | ${pool.totalUsers}${pool.concurrentUsers > 0 ? ` (${pool.concurrentUsers} concurrent)` : ''} | ${pool.sessionHostCount} | ${pool.vCpusPerHost} vCPU / ${pool.memoryPerHostGB} GiB | ${pool.profileStorageLocation} | ${round2(pool.totalStorageTB)} | ${round2(pool.externalizedStorageTB)} |`)
       }
       lines.push('')
     }

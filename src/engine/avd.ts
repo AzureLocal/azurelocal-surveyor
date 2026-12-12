@@ -1,5 +1,5 @@
-import { buildLinkedSofsInputsFromAvd, getEffectiveAvdProfileSizeGB, getSizingUsers } from './avd-pools'
-import type { AdvancedSettingsOverrides, AvdInputs, AvdPoolResult, AvdResult, AvdWorkloadType } from './types'
+import { buildLinkedSofsInputsFromAvd, getEffectiveAvdProfileSizeGB, getSizingUsers, isClusterHostedProfileStorage } from './avd-pools'
+import type { AdvancedSettingsOverrides, AvdHostSizingMode, AvdInputs, AvdPoolResult, AvdResult, AvdWorkloadType } from './types'
 
 /**
  * Per-session-host specs indexed by workload type.
@@ -70,6 +70,10 @@ const HOST_PROFILES: Record<AvdWorkloadType, HostProfile> = {
  *   → vCPU/memory totals → storage totals
  */
 /** Sanitize a number — replace NaN/Infinity/negative with a safe fallback. */
+function positive(n: number | undefined): number {
+  return typeof n === 'number' && isFinite(n) && n > 0 ? n : 0
+}
+
 function safe(n: number, fallback = 0): number {
   return isFinite(n) && !isNaN(n) ? n : fallback
 }
@@ -86,26 +90,46 @@ export function computeAvd(inputs: AvdInputs, overrides?: AdvancedSettingsOverri
     const concurrentUsers = Math.max(0, safe(pool.concurrentUsers, 0))
     const officeContainerSizeGB = Math.max(0, safe(pool.officeContainerSizeGB, 0))
     const dataDiskPerHostGB = Math.max(0, safe(pool.dataDiskPerHostGB, 0))
-    const usersPerHost = pool.multiSession ? profile.usersPerHostMulti : profile.usersPerHostSingle
+    // Session host size: entered, else the preset for the workload type (Medium is 4 vCPU / 16 GiB, the default pool).
+    const customVCpus = positive(pool.sessionHostVCpus)
+    const customMemoryGB = positive(pool.sessionHostMemoryGB)
+    const customHostSize = customVCpus > 0 || customMemoryGB > 0
+    const hostVCpus = customVCpus > 0 ? customVCpus : profile.vCpus
+    const hostMemoryGB = customMemoryGB > 0 ? customMemoryGB : profile.memoryGB
+    const cpuLimitedUsersPerHost = profile.vCpusPerUser > 0
+      ? Math.floor(hostVCpus / profile.vCpusPerUser)
+      : (pool.multiSession ? profile.usersPerHostMulti : profile.usersPerHostSingle)
+    const ramLimitedUsersPerHost = profile.memGBPerUser > 0
+      ? Math.floor(hostMemoryGB / profile.memGBPerUser)
+      : (pool.multiSession ? profile.usersPerHostMulti : profile.usersPerHostSingle)
+    // What the host carries: the preset when the size is the preset, otherwise the CPU and memory limit (single-session is always 1).
+    const carriedUsersPerHost = !pool.multiSession ? profile.usersPerHostSingle
+      : customHostSize ? Math.max(1, Math.min(cpuLimitedUsersPerHost, ramLimitedUsersPerHost)) : profile.usersPerHostMulti
     const sizingUsers = getSizingUsers(pool)
-    const sessionHostCount =
-      singlePool && overrides?.avdSessionHostsNeeded && overrides.avdSessionHostsNeeded > 0
-        ? overrides.avdSessionHostsNeeded
-        : usersPerHost > 0 ? Math.ceil(sizingUsers / usersPerHost) : 0
+    const hostSizingMode: AvdHostSizingMode = pool.hostSizingMode === 'host-count' ? 'host-count' : 'users-per-host'
+    const enteredUsersPerHost = pool.multiSession ? positive(pool.usersPerHostInput) : 0
+    const enteredHostCount = Math.floor(positive(pool.sessionHostCountInput))
+    const hostCountOverride = singlePool && overrides?.avdSessionHostsNeeded && overrides.avdSessionHostsNeeded > 0 ? overrides.avdSessionHostsNeeded : 0
+    const sessionHostCount = hostCountOverride > 0
+      ? hostCountOverride
+      : hostSizingMode === 'host-count'
+        ? enteredHostCount
+        : (enteredUsersPerHost > 0 ? enteredUsersPerHost : carriedUsersPerHost) > 0
+          ? Math.ceil(sizingUsers / (enteredUsersPerHost > 0 ? enteredUsersPerHost : carriedUsersPerHost))
+          : 0
+    // Users each host carries in the plan: the entered value, or the count that follows from the hosts.
+    const usersPerHost = hostSizingMode === 'host-count' || hostCountOverride > 0
+      ? (sessionHostCount > 0 ? Math.ceil(sizingUsers / sessionHostCount) : 0)
+      : enteredUsersPerHost > 0 ? enteredUsersPerHost : carriedUsersPerHost
+    const densityExceeded = sessionHostCount > 0 && usersPerHost > Math.max(1, !pool.multiSession ? profile.usersPerHostSingle : Math.min(cpuLimitedUsersPerHost, ramLimitedUsersPerHost))
 
     const effectiveProfileSizeGB = Math.max(0, safe(getEffectiveAvdProfileSizeGB(inputs, pool), 40))
-    const cpuLimitedUsersPerHost = profile.vCpusPerUser > 0
-      ? Math.floor(profile.vCpus / profile.vCpusPerUser)
-      : usersPerHost
-    const ramLimitedUsersPerHost = profile.memGBPerUser > 0
-      ? Math.floor(profile.memoryGB / profile.memGBPerUser)
-      : usersPerHost
     let limitingFactor: 'cpu' | 'ram' | 'preset' = 'preset'
     if (cpuLimitedUsersPerHost < usersPerHost) limitingFactor = 'cpu'
     else if (ramLimitedUsersPerHost < usersPerHost) limitingFactor = 'ram'
 
-    const totalVCpus = sessionHostCount * profile.vCpus
-    const totalMemoryGB = sessionHostCount * profile.memoryGB
+    const totalVCpus = sessionHostCount * hostVCpus
+    const totalMemoryGB = sessionHostCount * hostMemoryGB
     const totalOsStorageTB = round2((sessionHostCount * profile.osDiskGB) / 1024)
     const totalDataDiskStorageTB = dataDiskPerHostGB > 0
       ? round2((sessionHostCount * dataDiskPerHostGB) / 1024)
@@ -125,8 +149,8 @@ export function computeAvd(inputs: AvdInputs, overrides?: AdvancedSettingsOverri
       : 0
     const profileAndOfficeTB = round2(totalProfileStorageTB + totalOfficeContainerStorageTB)
     // 'sofs' means profile storage is hosted on this Azure Local cluster (via guest SOFS VMs)
-    // 'azure-files' and 'external' are hosted off-cluster — not counted in cluster storage totals
-    const isLocalStorage = pool.profileStorageLocation === 'sofs'
+    // 'sofs' and 'cluster-volume' are hosted on this cluster; 'azure-files' and 'external' are hosted off-cluster — not counted in cluster storage totals
+    const isLocalStorage = isClusterHostedProfileStorage(pool.profileStorageLocation)
     const totalStorageTB = round2(
       totalOsStorageTB + totalDataDiskStorageTB + (isLocalStorage ? profileAndOfficeTB : 0)
     )
@@ -145,8 +169,11 @@ export function computeAvd(inputs: AvdInputs, overrides?: AdvancedSettingsOverri
       usersPerHost,
       sessionHostCount,
       sizingUsers,
-      vCpusPerHost: profile.vCpus,
-      memoryPerHostGB: profile.memoryGB,
+      vCpusPerHost: hostVCpus,
+      memoryPerHostGB: hostMemoryGB,
+      customHostSize,
+      hostSizingMode,
+      densityExceeded,
       cpuLimitedUsersPerHost,
       ramLimitedUsersPerHost,
       limitingFactor,
