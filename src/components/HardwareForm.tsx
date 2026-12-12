@@ -3,6 +3,7 @@ import { useSurveyorStore } from '../state/usePlanStore'
 import { findPreset, hardwareFromPreset, presetsByVendor } from '../engine/presets/index'
 import type { OemCatalogType } from '../engine/types'
 import { getRecommendedResiliency, platformRuleIssues } from '../engine/hardware'
+import { clampResiliency } from '../engine/capacity'
 
 /** Parse numeric input — returns current value if input is empty or NaN. */
 function num(e: React.ChangeEvent<HTMLInputElement>, current: number): number {
@@ -47,7 +48,7 @@ const CATALOG_LABEL: Record<OemCatalogType, string> = {
 }
 
 export default function HardwareForm() {
-  const { hardware, setHardware, setAdvanced } = useSurveyorStore()
+  const { hardware, setHardware, setAdvanced, advanced } = useSurveyorStore()
   const single = hardware.nodeCount === 1 && !hardware.rackAware
   const maxNodes = hardware.rackAware ? 8 : 16
   // Errors appear in the Hardware Health Check below; warnings and notes stay visible here.
@@ -156,6 +157,12 @@ export default function HardwareForm() {
               setHardware(nodeCount === 1 && !hardware.rackAware
                 ? { nodeCount, cacheMediaType: 'none', cacheDrivesPerNode: 0, cacheDriveSizeTB: 0 }
                 : { nodeCount })
+              // Keep the default resiliency valid for the new node count (a two-node plan
+              // cannot use three-way mirror or parity): fall back to two-way mirror.
+              if (!hardware.rackAware) {
+                const fit = clampResiliency(advanced.defaultResiliency, nodeCount)
+                if (fit.clamped) setAdvanced({ defaultResiliency: fit.resiliency })
+              }
             }}
             className="input" />
           <p className="text-xs text-gray-400 mt-1">
