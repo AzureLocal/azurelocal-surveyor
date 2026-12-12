@@ -3,6 +3,7 @@ import { computeCapacity, getResiliencyFactor, minNodesForResiliency, validResil
 import { RACK_AWARE_NODE_COUNTS } from './hardware'
 import { computeCompute } from './compute'
 import { computeInventory } from './inventory'
+import { getCatalogEntry } from './service-presets'
 import { computePlanning, suggestPlanningVolumes, type PlanningInputs } from './planning'
 
 export type FitInputs = PlanningInputs & { hardware: HardwareInputs; volumes: VolumeSpec[] }
@@ -77,7 +78,7 @@ export function assessHardwareFit(state: FitInputs) {
   if (state.inventorySettings?.sizingBasis === 'measured-p95') warnings.push('Measured demand assumes the proposed CPU and memory right-sizing will be applied. Confirm individual VM sizes before deployment.')
   if (state.inventorySettings?.storageBasis === 'consumed') warnings.push('Consumed-storage sizing relies on thin provisioning or disk reclamation. Provisioned growth is not reserved unless you add headroom.')
   if (state.inventory?.some(vm => vm.include && vm.memoryGiB > state.hardware.memoryPerNodeGB - state.advanced.systemReservedMemoryGB)) warnings.push('At least one inventory VM’s allocated memory exceeds the usable memory of a single host. Adding hosts cannot resolve that VM size without right-sizing or denser hosts.')
-  if (state.servicePresets.some(p => p.enabled) && state.aks.enabled) warnings.push('AKS-hosted service compute is counted inside worker capacity. Confirm the worker pools can accommodate those services.')
+  if (state.servicePresets.some(p => p.enabled && getCatalogEntry(p.catalogId)?.requiresAks) && state.aks.enabled) warnings.push('AKS-hosted service compute is counted inside worker capacity. Confirm the worker pools can accommodate those services.')
   return { demand, hasDemand, reserveNodes, current, candidates, requiredNodes,
     additionalNodes: requiredNodes === null ? null : Math.max(0, requiredNodes - state.hardware.nodeCount),
     limiting, warnings, fits: hasDemand ? current.fits : null }

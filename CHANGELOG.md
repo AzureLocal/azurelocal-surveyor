@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **Foundry Local presets** (issue 159): the preset formerly named "AI Foundry Local" is the Foundry Local on Azure Local Arc extension on AKS (32 vCPU / 128 GB, no GPU), so it is now named "Foundry Local on Azure Local (Arc extension on AKS, no GPU)". Its id is unchanged, so saved plans keep it. A new **Foundry Local VM** preset sizes Foundry Local in a single Windows or Linux VM (8 vCPU, 32 GB, 0.15 TB, no GPU by default; 1 NVIDIA GPU of 24 GB VRAM or more for GPU-accelerated models), with the Learn pages in its description. It is not an AKS service, so its compute is counted outside the AKS worker pools.
 - The as-built comparison reads the Azure Local Toolkit's `infrastructure.yml` (schema 5) as its source (owner decision O8): the machine count from `nodes[]`, cores and memory per machine, the drives and a rack aware build. Paste the file as it is (YAML or JSON); the older record, project and manifest forms are still accepted. `js-yaml` (already in the lock file) is now a runtime dependency.
 - Sizing handoff schemaVersion 1.1 (additive): `storage.volumes[].provisioning_type` (`thin` or `fixed`) is the infrastructure.yml schema 5 name. `provisioning` carries the same value for 1.0 readers and is removed in 2.0.
 - Memory per machine is labelled GiB everywhere it is the value written to `hardware.memory_gib` (hardware form, presets, recommendations, advanced settings and the compute report). The value is unchanged.

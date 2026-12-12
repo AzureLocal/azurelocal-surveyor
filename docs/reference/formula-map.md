@@ -45,7 +45,7 @@ The machine-readable version of this data lives in [`engine-spec.json`](https://
 ### Workload Planner (partial)
 
 - Workbook has 6 scenario tabs. App consolidates Infra+Dev/Test+Custom into `VmScenario` and replaces Backup/Archive with a dedicated MABS planner.
-- Service presets (Arc SQL MI, IoT Operations, AI Foundry Local) and custom workload builder are app additions beyond the workbook.
+- Service presets (Arc SQL MI, IoT Operations, Foundry Local on AKS, Foundry Local VM) and custom workload builder are app additions beyond the workbook.
 
 ### AVD Planning (re-expressed)
 
@@ -75,7 +75,7 @@ The following modules have no direct workbook counterpart. They are pure additio
 | --- | --- |
 | `src/engine/aks.ts` | AKS on Azure Local cluster sizing — control plane + worker nodes |
 | `src/engine/mabs.ts` | Microsoft Azure Backup Server sizing with internal mirror compounding |
-| `src/engine/service-presets.ts` | Arc-enabled service preset catalog (SQL MI, IoT Operations, AI Foundry, Container Apps) + `requiresAks` dependency flag |
+| `src/engine/service-presets.ts` | Arc-enabled service preset catalog (SQL MI, IoT Operations, Foundry Local on AKS, Foundry Local VM, Container Apps) + `requiresAks` dependency flag |
 | `src/engine/custom-workloads.ts` | User-defined generic workload builder |
 | `src/engine/avd-pools.ts` | Multi-pool AVD session host group aggregation |
 | `src/engine/workload-volumes.ts` | Workload-driven volume row generation |
