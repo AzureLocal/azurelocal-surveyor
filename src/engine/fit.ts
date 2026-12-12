@@ -3,6 +3,7 @@ import { computeCapacity, getResiliencyFactor, minNodesForResiliency, validResil
 import { RACK_AWARE_NODE_COUNTS } from './hardware'
 import { computeCompute } from './compute'
 import { computeInventory } from './inventory'
+import { assessGpu, gpuDemandVms } from './gpu'
 import { computePlanning, suggestPlanningVolumes, type PlanningInputs } from './planning'
 
 export type FitInputs = PlanningInputs & { hardware: HardwareInputs; volumes: VolumeSpec[] }
@@ -14,7 +15,7 @@ export function assessHardwareFit(state: FitInputs) {
   const demand = computePlanning(state).workloadTotals
   const suggested = suggestPlanningVolumes(state)
   const reserveNodes = state.advanced.maintenanceReserveMode === 'n+2' ? 2 : state.advanced.maintenanceReserveMode === 'n+1' ? 1 : 0
-  const hasDemand = demand.totalVCpus > 0 || demand.totalMemoryGB > 0 || demand.totalStorageTB > 0
+  const hasDemand = demand.totalVCpus > 0 || demand.totalMemoryGB > 0 || demand.totalStorageTB > 0 || gpuDemandVms(state.gpu) > 0
   const rackAware = !!state.hardware.rackAware
   const evaluate = (nodeCount: number) => {
     const hardware = { ...state.hardware, nodeCount }
@@ -41,6 +42,8 @@ export function assessHardwareFit(state: FitInputs) {
       if (!Number.isFinite(value) || value <= 0) errors.push(`Enter a positive ${key} hardware value.`)
     }
     if (![demand.totalVCpus, demand.totalMemoryGB, requiredFootprintTB, cpu, memory, capacity.availableForVolumesTB].every(Number.isFinite)) errors.push('One or more planning inputs produced invalid capacity. Review the inputs.')
+    const gpu = assessGpu(state.gpu, nodeCount, reserveNodes)
+    errors.push(...gpu.errors)
     const allVolumes = [...suggestedForNodes, ...state.volumes]
     const oversizedVm = state.inventory?.some(vm => vm.include && computeInventory([vm], { ...state.inventorySettings, growthPct: 0 }).totalMemoryGB > hardware.memoryPerNodeGB - state.advanced.systemReservedMemoryGB)
     if (oversizedVm) errors.push('An inventory VM needs more RAM than one host can provide. Choose larger hosts or revise that VM sizing; adding hosts alone cannot resolve it.')
@@ -55,10 +58,11 @@ export function assessHardwareFit(state: FitInputs) {
       vCpus: Math.max(0, demand.totalVCpus - cpu),
       memoryGB: Math.max(0, demand.totalMemoryGB - memory),
       poolTB: Math.max(0, requiredFootprintTB - capacity.availableForVolumesTB),
+      gpuVms: gpu.deficitVms,
     }
     return {
       nodeCount, cpu, memory, poolTB: capacity.availableForVolumesTB,
-      workloadFootprintTB, plannedFootprintTB, requiredFootprintTB, deficits, errors,
+      workloadFootprintTB, plannedFootprintTB, requiredFootprintTB, deficits, errors, gpu,
       rackLoss: survivor ? { cpu: survivor.usableVCpus, memory: survivor.usableMemoryGB, survives: !!survivesRackLoss } : null,
       fits: Object.values(deficits).every(n => n <= 1e-9) && errors.length === 0,
     }
@@ -77,6 +81,7 @@ export function assessHardwareFit(state: FitInputs) {
   if (state.inventorySettings?.sizingBasis === 'measured-p95') warnings.push('Measured demand assumes the proposed CPU and memory right-sizing will be applied. Confirm individual VM sizes before deployment.')
   if (state.inventorySettings?.storageBasis === 'consumed') warnings.push('Consumed-storage sizing relies on thin provisioning or disk reclamation. Provisioned growth is not reserved unless you add headroom.')
   if (state.inventory?.some(vm => vm.include && vm.memoryGiB > state.hardware.memoryPerNodeGB - state.advanced.systemReservedMemoryGB)) warnings.push('At least one inventory VM’s allocated memory exceeds the usable memory of a single host. Adding hosts cannot resolve that VM size without right-sizing or denser hosts.')
+  if (state.gpu?.enabled) warnings.push(...current.gpu.warnings)
   if (state.servicePresets.some(p => p.enabled) && state.aks.enabled) warnings.push('AKS-hosted service compute is counted inside worker capacity. Confirm the worker pools can accommodate those services.')
   return { demand, hasDemand, reserveNodes, current, candidates, requiredNodes,
     additionalNodes: requiredNodes === null ? null : Math.max(0, requiredNodes - state.hardware.nodeCount),

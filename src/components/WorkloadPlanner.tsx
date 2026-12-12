@@ -18,6 +18,7 @@ import { computeMabs } from '../engine/mabs'
 import { getCatalogEntry } from '../engine/service-presets'
 import ServicePresets from './ServicePresets'
 import CustomWorkloads from './CustomWorkloads'
+import GpuPlanner from './GpuPlanner'
 import type { VmScenario, VmStorageGroup } from '../engine/types'
 
 /** Parse numeric input — returns current value if input is empty or NaN. */
@@ -170,6 +171,7 @@ export default function WorkloadPlanner() {
     servicePresets,
     customWorkloads,
     advanced,
+    gpu, setGpu,
   } = useSurveyorStore()
 
   const avdResult = computeAvd(avd, advanced.overrides)
@@ -312,6 +314,11 @@ export default function WorkloadPlanner() {
           <CustomWorkloads />
         </div>
       </div>
+
+      {/* ── 8. GPU ── */}
+      <ScenarioCard label="GPU" subtitle="DDA or GPU partitioning (GPU-P)" enabled={gpu.enabled} onToggle={() => setGpu({ enabled: !gpu.enabled })}>
+        <GpuPlanner />
+      </ScenarioCard>
 
       {/* ── Totals ── */}
       <div className="rounded-lg border-2 border-brand-300 dark:border-brand-700 overflow-hidden">

@@ -19,7 +19,7 @@ describe('sizing handoff for Trailwright', () => {
     const h = createSizingHandoff({ ...useSurveyorStore.getState() }, NOW)
     expect(validate(h), JSON.stringify(validate.errors)).toBe(true)
     const hw = useSurveyorStore.getState().hardware
-    expect(h).toMatchObject({ kind: 'azurelocal-sizing-handoff', schemaVersion: '1.1', generatedBy: 'azurelocal-surveyor', generatedAt: NOW.toISOString() })
+    expect(h).toMatchObject({ kind: 'azurelocal-sizing-handoff', schemaVersion: '1.2', generatedBy: 'azurelocal-surveyor', generatedAt: NOW.toISOString() })
     expect(h.targetRelease).toMatch(/^Azure Local 12\.\d{4}$/)
     expect(h.cluster).toEqual({ node_count: hw.nodeCount, topology: 'standard' })
     expect(h.hardware.cpu_cores).toBe(hw.coresPerNode)

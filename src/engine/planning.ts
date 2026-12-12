@@ -6,7 +6,7 @@ import { computeMabs } from './mabs'
 import { computeWorkloadTotals } from './workloads'
 import { generateWorkloadVolumes } from './workload-volumes'
 
-export type PlanningInputs = Pick<SurveyorState, 'advanced' | 'avd' | 'avdEnabled' | 'aks' | 'virtualMachines' | 'sofs' | 'sofsEnabled' | 'mabs' | 'mabsEnabled' | 'customWorkloads' | 'servicePresets'> & Partial<Pick<SurveyorState, 'inventory' | 'inventorySettings'>>
+export type PlanningInputs = Pick<SurveyorState, 'advanced' | 'avd' | 'avdEnabled' | 'aks' | 'virtualMachines' | 'sofs' | 'sofsEnabled' | 'mabs' | 'mabsEnabled' | 'customWorkloads' | 'servicePresets'> & Partial<Pick<SurveyorState, 'inventory' | 'inventorySettings' | 'gpu'>>
 
 /** Shared demand path for screens, fit calculations, and every report exporter. */
 export function computePlanning(state: PlanningInputs) {

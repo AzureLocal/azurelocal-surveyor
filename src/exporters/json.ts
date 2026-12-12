@@ -47,6 +47,7 @@ import { computeAks } from '../engine/aks'
 import { computeMabs } from '../engine/mabs'
 import { runHealthCheck } from '../engine/healthcheck'
 import { RELEASE_LABEL } from '../engine/facts'
+import type { GpuInputs } from '../engine/gpu'
 
 // ─── Provenance ───────────────────────────────────────────────────────────────
 
@@ -95,6 +96,8 @@ export interface SurveyorPlan {
     virtualMachines: VmScenario
     servicePresets: ServicePresetInstance[]
     customWorkloads: CustomWorkload[]
+    /** GPU inputs (DDA or GPU-P). Absent in manifests written before GPU modelling. */
+    gpu?: GpuInputs
     inventory?: InventoryVm[]
     inventorySettings?: InventorySettings
     inventorySources?: InventorySource[]
@@ -130,7 +133,7 @@ type ExportState = Pick<
   | 'sofs' | 'sofsEnabled'
   | 'mabs' | 'mabsEnabled'
   | 'aks' | 'virtualMachines'
-  | 'servicePresets' | 'customWorkloads' | 'inventory' | 'inventorySettings' | 'inventorySources'
+  | 'servicePresets' | 'customWorkloads' | 'gpu' | 'inventory' | 'inventorySettings' | 'inventorySources'
 >
 
 export interface ExportJsonOptions {
@@ -189,6 +192,7 @@ export function createPlanManifest(state: ExportState, options?: ExportJsonOptio
       virtualMachines: state.virtualMachines,
       servicePresets:  state.servicePresets,
       customWorkloads: state.customWorkloads,
+      gpu: state.gpu,
       inventory: state.inventory,
       inventorySettings: state.inventorySettings,
       inventorySources: state.inventorySources,

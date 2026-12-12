@@ -9,7 +9,7 @@ The plan manifest (**Export JSON**, see [Plan Manifest](plan-manifest.md)) stays
 | Field | Meaning |
 | --- | --- |
 | `kind` | Always `azurelocal-sizing-handoff` |
-| `schemaVersion` | `"1.1"`. Consumers check the major number only; a new optional field is a minor bump, a removed or changed field a major bump. 1.1 added `storage.volumes[].provisioning_type` |
+| `schemaVersion` | `"1.2"`. Consumers check the major number only; a new optional field is a minor bump, a removed or changed field a major bump. 1.1 added `storage.volumes[].provisioning_type`; 1.2 added the optional `gpu` block |
 | `generatedBy`, `surveyorVersion`, `generatedAt` | Who wrote the file and when |
 | `targetRelease` | The Azure Local release the plan was checked against, for example `Azure Local 12.2611` |
 | `plan.name`, `plan.purpose` | The plan name, and `buy` (sizing new hardware) or `existing` |
@@ -21,6 +21,7 @@ The plan manifest (**Export JSON**, see [Plan Manifest](plan-manifest.md)) stays
 | `storage.default_resiliency` | The resiliency the capacity was computed with, in the schema 5 spelling |
 | `storage.infrastructure_volume_tb` | The infrastructure volume the sizing set aside |
 | `storage.volumes[]` | `name`, `size_gib` (the planned size, decimal TB, in GiB rounded down: the size to give `New-Volume`), `resiliency` and `provisioning_type` (`fixed` or `thin`). `provisioning` carries the same value for 1.0 readers and is removed in 2.0 |
+| `gpu` | Optional, present only when the plan models a GPU workload: `model`, `count_per_node`, `assignment_mode` (`dda` for a whole GPU per VM, `gpu_p` for GPU partitioning), `vm_count`, `vram_per_vm_gib`, `vram_per_gpu_gib`, `partitions_per_gpu` (`gpu_p` only) and `fits` (the GPU count and VRAM check, frozen at export). Files without the block are valid 1.2 files; 1.0 and 1.1 readers that ignore unknown keys are unaffected |
 | `sizing.*` | The results the plan was judged on, frozen at export: raw pool, effective usable capacity, volume footprint and utilization, usable vCPUs and memory (also with one machine down), the workload totals, and the health check (passed, error and warning counts, and the issues) |
 
 Resiliency values: `two_way`, `three_way`, `four_way` (rack aware only), `parity` (Surveyor's dual parity) and `nested_two_way`.

@@ -14,10 +14,11 @@ export type FactId =
   | 'nodes-hci-1-16' | 'single-node-two-way' | 'single-node-no-cache' | 'mirror-efficiency' | 'nested-two-node'
   | 'dual-parity' | 'volume-size' | 'pool-reserve' | 'min-capacity-drives' | 'cache-min-drives' | 'hybrid-rules'
   | 'no-cache-same-type' | 'rack-aware-zones' | 'rack-aware-resiliency' | 'rack-aware-drives' | 'rack-aware-identity'
+  | 'gpu-assignment' | 'gpu-supported-models' | 'gpu-p-limits'
 
 export interface PlatformFact {
   id: FactId
-  topic: 'Cluster size' | 'Resiliency' | 'Drives and cache' | 'Rack aware' | 'Volumes and reserve' | 'Single node'
+  topic: 'Cluster size' | 'Resiliency' | 'Drives and cache' | 'Rack aware' | 'Volumes and reserve' | 'Single node' | 'GPU'
   statement: string
   url: string
   verified: string
@@ -43,6 +44,9 @@ export const PLATFORM_FACTS: PlatformFact[] = [
   { id: 'rack-aware-resiliency', topic: 'Rack aware', statement: '1+1: two-way mirror, 50% efficiency, tolerates a single fault (drive, node or rack). 2+2, 3+3 and 4+4: four-way mirror (rack level nested mirror), 25% efficiency, tolerates three faults of drive or node; if one rack fails the survivor tolerates one more drive or node fault. Three-way mirror cannot be created.', url: L + 'concepts/rack-aware-cluster-requirements', verified: FACTS_VERIFIED },
   { id: 'rack-aware-drives', topic: 'Rack aware', statement: 'Data drives must be all-flash (NVMe or SSD). Round-trip latency between racks must be 1 ms or less, with a dedicated storage network; a cloud witness is required.', url: L + 'concepts/rack-aware-cluster-requirements', verified: FACTS_VERIFIED },
   { id: 'rack-aware-identity', topic: 'Rack aware', statement: 'Rack aware clusters deploy with Active Directory only; local identity with Azure Key Vault is not supported in this release.', url: L + 'deploy/rack-aware-cluster-deploy-portal', verified: FACTS_VERIFIED },
+  { id: 'gpu-assignment', topic: 'GPU', statement: 'A GPU is attached to a VM in one of two ways. Discrete Device Assignment (DDA) dedicates a whole physical GPU to one VM (low density, up to the full VRAM of the GPU). GPU partitioning (GPU-P) splits a GPU into equal fractional partitions shared by several VMs (high density, up to the VRAM of one partition).', url: L + 'manage/gpu-preparation', verified: FACTS_VERIFIED },
+  { id: 'gpu-supported-models', topic: 'GPU', statement: 'Supported NVIDIA GPUs: T4 (DDA only), A2, A16, L4, L40, L40S and RTX Pro 6000 (DDA and GPU-P), A10 and A40 (DDA for unmanaged VMs only, and GPU-P). AKS Arc supports DDA only and does not support GPU partitions. The Azure Local catalog lists the validated solutions.', url: L + 'manage/gpu-preparation#supported-gpu-models', verified: FACTS_VERIFIED },
+  { id: 'gpu-p-limits', topic: 'GPU', statement: 'GPU-P needs a homogeneous configuration (no mixed vendors or product families), a physical GPU is either DDA or GPU-P but not both, a VM gets at most one partition, partitions are assigned automatically, and live migration of GPU-P VMs needs OS build 26100 or later with NVIDIA vGPU software 18 or later.', url: L + 'manage/gpu-manage-via-partitioning', verified: FACTS_VERIFIED },
 ]
 
 export interface PlanningAssumption {

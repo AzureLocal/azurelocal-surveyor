@@ -70,6 +70,21 @@
         }
       }
     },
+    "gpu": {
+      "type": "object",
+      "description": "GPU workload (DDA or GPU-P). Present only when the plan models a GPU. Written since schemaVersion 1.2; absent in 1.0 and 1.1 files.",
+      "required": ["model", "count_per_node", "assignment_mode", "vm_count", "vram_per_vm_gib", "vram_per_gpu_gib", "fits"],
+      "properties": {
+        "model": { "type": "string" },
+        "count_per_node": { "type": "integer", "minimum": 0 },
+        "assignment_mode": { "enum": ["dda", "gpu_p"], "description": "dda: a whole GPU to one VM. gpu_p: GPU partitioning, one partition per VM." },
+        "vm_count": { "type": "integer", "minimum": 0 },
+        "vram_per_vm_gib": { "type": "number", "minimum": 0 },
+        "vram_per_gpu_gib": { "type": "number", "minimum": 0 },
+        "partitions_per_gpu": { "type": "integer", "minimum": 1, "description": "gpu_p only." },
+        "fits": { "type": "boolean", "description": "The GPU count and VRAM check the plan was judged on, frozen at export." }
+      }
+    },
     "sizing": {
       "type": "object",
       "description": "The results the plan was judged on, frozen at export time. Sizes in decimal TB.",

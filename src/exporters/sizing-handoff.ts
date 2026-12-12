@@ -10,7 +10,8 @@
  *
  * Contract: kind "azurelocal-sizing-handoff", schemaVersion "MAJOR.MINOR" (consumers check the major only; a new
  * optional field is a minor bump). 1.1 added storage.volumes[].provisioning_type, the schema 5 name; provisioning
- * carries the same value for 1.0 readers until the next major. Documented in docs/reference/sizing-handoff.md with a
+ * carries the same value for 1.0 readers until the next major. 1.2 added the optional gpu block (present only when GPU
+ * modelling is on), so a 1.0 or 1.1 reader that ignores unknown keys keeps working. Documented in docs/reference/sizing-handoff.md with a
  * JSON schema next to it.
  */
 
@@ -19,13 +20,14 @@ import { computeCapacity } from '../engine/capacity'
 import { computeCompute } from '../engine/compute'
 import { RELEASE_LABEL } from '../engine/facts'
 import { runHealthCheck } from '../engine/healthcheck'
+import { assessGpu, getGpuModel, type GpuInputs } from '../engine/gpu'
 import { computePlanning } from '../engine/planning'
 import type { ResiliencyType } from '../engine/types'
 import { computeVolumeSummary } from '../engine/volumes'
 import type { SurveyorState } from '../state/store'
 
 export const SIZING_HANDOFF_KIND = 'azurelocal-sizing-handoff'
-export const SIZING_HANDOFF_VERSION = '1.1'
+export const SIZING_HANDOFF_VERSION = '1.2'
 
 /** infrastructure.yml storage.volumes[].resiliency for each Surveyor resiliency. */
 export const SCHEMA5_RESILIENCY: Record<ResiliencyType, 'two_way' | 'three_way' | 'four_way' | 'parity' | 'nested_two_way'> = {
@@ -74,6 +76,20 @@ export interface SizingHandoff {
      */
     volumes: { name: string; size_gib: number; resiliency: string; provisioning_type: 'fixed' | 'thin'; provisioning: 'fixed' | 'thin' }[]
   }
+  /** GPU workload, present only when GPU modelling is on (schemaVersion 1.2). VRAM in GiB. */
+  gpu?: {
+    /** The GPU model name, or "Custom GPU". */
+    model: string
+    count_per_node: number
+    assignment_mode: 'dda' | 'gpu_p'
+    vm_count: number
+    vram_per_vm_gib: number
+    vram_per_gpu_gib: number
+    /** GPU-P only. */
+    partitions_per_gpu?: number
+    /** The result the plan was judged on: the VMs fit the GPUs left after the maintenance reserve and each VM's VRAM fits its GPU or partition. */
+    fits: boolean
+  }
   /** The results the plan was judged on, frozen at export time. Sizes in decimal TB. */
   sizing: {
     raw_pool_tb: number
@@ -96,8 +112,25 @@ type HandoffState = Pick<
   | 'planName' | 'planningPurpose'
   | 'hardware' | 'advanced' | 'volumes' | 'volumeMode'
   | 'avd' | 'avdEnabled' | 'sofs' | 'sofsEnabled' | 'mabs' | 'mabsEnabled'
-  | 'aks' | 'virtualMachines' | 'servicePresets' | 'customWorkloads' | 'inventory' | 'inventorySettings' | 'inventorySources'
+  | 'aks' | 'virtualMachines' | 'servicePresets' | 'customWorkloads' | 'gpu' | 'inventory' | 'inventorySettings' | 'inventorySources'
 >
+
+function gpuBlock(gpu: GpuInputs | undefined, state: Pick<HandoffState, 'hardware' | 'advanced'>): SizingHandoff['gpu'] {
+  if (!gpu?.enabled) return undefined
+  const reserve = state.advanced.maintenanceReserveMode === 'n+2' ? 2 : state.advanced.maintenanceReserveMode === 'n+1' ? 1 : 0
+  const assessment = assessGpu(gpu, state.hardware.nodeCount, reserve)
+  const model = getGpuModel(gpu.modelId)
+  return {
+    model: assessment.modelName,
+    count_per_node: gpu.countPerNode,
+    assignment_mode: gpu.mode === 'dda' ? 'dda' : 'gpu_p',
+    vm_count: gpu.vmCount,
+    vram_per_vm_gib: gpu.vramPerVmGB,
+    vram_per_gpu_gib: model ? model.vramGB : gpu.customVramGB,
+    ...(gpu.mode === 'gpu-p' ? { partitions_per_gpu: gpu.partitionsPerGpu } : {}),
+    fits: assessment.fits,
+  }
+}
 
 const round = (n: number, digits = 2): number => Math.round(n * 10 ** digits) / 10 ** digits
 
@@ -153,6 +186,7 @@ export function createSizingHandoff(state: HandoffState, now: Date = new Date())
         provisioning: v.provisioning,
       })),
     },
+    ...(gpuBlock(state.gpu, state) ? { gpu: gpuBlock(state.gpu, state) } : {}),
     sizing: {
       raw_pool_tb: round(capacity.rawPoolTB),
       effective_usable_tb: round(capacity.effectiveUsableTB),
