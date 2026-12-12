@@ -287,7 +287,7 @@ export default function WorkloadPlanner() {
             </div>
           )}
           <p className="text-xs text-gray-500 mb-3">
-            Pre-built resource templates for Arc-enabled services (SQL MI, IoT Operations, AI Foundry Local, Container Apps).
+            Pre-built resource templates for Arc-enabled services (SQL MI, IoT Operations, Foundry Local on AKS, Foundry Local VM, Container Apps).
             Each enabled instance is included in the workload totals.
           </p>
           <ServicePresets />

@@ -15,7 +15,7 @@ const SIZING_NOTES = [
   'Worker node vCPU and memory depends on your containerized workload requirements.',
   'OS disk default is 200 GB per node — increase if your images are large or need more ephemeral storage.',
   'Persistent volumes (PVCs) are backed by Storage Spaces Direct. Set resiliency per-volume on the Volumes page.',
-  'Arc-enabled data services (SQL Managed Instance, IoT Operations, AI Foundry Local, etc.) are added as service presets in the Workload Planner — not sized here.',
+  'Arc-enabled data services (SQL Managed Instance, IoT Operations, Foundry Local on AKS, etc.) are added as service presets in the Workload Planner — not sized here.',
   'AKS Arc on Azure Local requires Azure Arc connectivity and a registered Azure Local cluster.',
 ]
 
@@ -74,7 +74,7 @@ export default function AksPage() {
           Add one or more clusters — each gets its own node configuration and PVC allocation.
         </p>
         <p className="text-xs text-gray-400 mt-1">
-          Arc-enabled data services (SQL Managed Instance, IoT Operations, AI Foundry Local, etc.)
+          Arc-enabled data services (SQL Managed Instance, IoT Operations, Foundry Local on AKS, etc.)
           are added separately as service presets in the Workload Planner.
         </p>
       </div>

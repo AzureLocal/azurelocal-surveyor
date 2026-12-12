@@ -59,7 +59,7 @@ The field was renamed from "Storage resiliency" to "Workload volume resiliency" 
 
 ## Arc-enabled service presets and AKS dependency
 
-All Arc-enabled service presets (SQL Managed Instance GP/BC, IoT Operations, AI Foundry Local, Container Apps) are flagged `requiresAks: true` in `src/engine/service-presets.ts`.
+All Arc-enabled service presets (SQL Managed Instance GP/BC, IoT Operations, Foundry Local on AKS, Container Apps) are flagged `requiresAks: true` in `src/engine/service-presets.ts`. The Foundry Local VM preset runs in a plain Azure Local VM and is `requiresAks: false`.
 
 When any of these presets is enabled and AKS is **disabled**, the Workload Planner shows an amber warning banner with a one-click **Enable AKS** button. This ensures the infrastructure sizing captures the AKS runtime overhead.
 
