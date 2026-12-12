@@ -12,6 +12,7 @@ export default function FitPage() {
     ['CPU · vCPU', fit.demand.totalVCpus, fit.current.cpu, fit.current.deficits.vCpus],
     ['Memory · GiB', fit.demand.totalMemoryGB, fit.current.memory, fit.current.deficits.memoryGB],
     ['Storage pool footprint · decimal TB', fit.current.requiredFootprintTB, fit.current.poolTB, fit.current.deficits.poolTB],
+    ...(state.gpu.enabled ? [['GPU · VMs with a GPU', fit.current.gpu.slotsRequired, fit.current.gpu.slotsAvailable, fit.current.deficits.gpuVms] as const] : []),
   ] as const
   return <div className="space-y-6">
     <div><h1 className="text-2xl font-bold">Fit &amp; Recommendations</h1><p className="text-sm text-gray-500 mt-1">Compare workload demand with your hardware, review remaining headroom and assess expansion.</p></div>

@@ -19,6 +19,7 @@ import { computeAllCustomWorkloads } from '../engine/custom-workloads'
 import { computeAllServicePresets } from '../engine/service-presets'
 import { runHealthCheck } from '../engine/healthcheck'
 import { RELEASE_LABEL } from '../engine/facts'
+import { describeGpu } from '../engine/gpu'
 import CapacityReport from './CapacityReport'
 import ComputeReport from './ComputeReport'
 import HealthCheck from './HealthCheck'
@@ -156,6 +157,7 @@ export default function FinalReport() {
       <section className="rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-2">
         <h2 className="text-lg font-semibold">Workload fit</h2>
         <p className="text-sm">{fit.fits === null ? 'Add workloads for a fit assessment.' : fit.fits ? 'Aggregate capacity fits the selected hardware.' : 'A capacity or configuration gap needs review.'} Maintenance reserve: {fit.reserveNodes} nodes. Smallest modeled fit: {fit.requiredNodes ?? 'none'} nodes within the planner’s 2–16 node range.</p>
+        {state.gpu.enabled && <p className="text-sm">GPU: {describeGpu(state.gpu)}. {fit.current.gpu.fits ? 'The GPUs and VRAM fit.' : 'The plan exceeds the GPUs or VRAM.'}</p>}
         <Link className="text-sm text-brand-600 underline" to="/fit">Review deficits and planning assumptions</Link>
       </section>
       {inventory.totalCount > 0 && <section className="space-y-3">

@@ -16,6 +16,7 @@ import type {
   CustomWorkload,
 } from '../engine/types'
 import { DEFAULT_ADVANCED_SETTINGS } from '../engine/types'
+import { DEFAULT_GPU, normalizeGpu, type GpuInputs } from '../engine/gpu'
 import type { ServicePresetInstance } from '../engine/service-presets'
 import { DEFAULT_INVENTORY_SETTINGS, normalizeInventorySettings, validateInventory, type InventoryVm, type InventorySettings, type InventorySource } from '../engine/inventory'
 
@@ -43,6 +44,8 @@ export interface SurveyorState {
   virtualMachines: VmScenario
   servicePresets: ServicePresetInstance[]
   customWorkloads: CustomWorkload[]
+  /** GPU workload (DDA or GPU-P). Off by default; absent in older plan files. */
+  gpu: GpuInputs
   inventory: InventoryVm[]
   inventorySettings: InventorySettings
   inventorySources: InventorySource[]
@@ -68,6 +71,7 @@ export interface SurveyorState {
   setMabsEnabled: (enabled: boolean) => void
   setAks: (a: Partial<AksInputs>) => void
   setVirtualMachines: (s: Partial<VmScenario>) => void
+  setGpu: (g: Partial<GpuInputs>) => void
   setVolumeMode: (mode: VolumeMode) => void
   addServicePreset: (p: ServicePresetInstance) => void
   updateServicePreset: (id: string, p: Partial<ServicePresetInstance>) => void
@@ -180,6 +184,7 @@ const DEFAULT_STATE = {
   virtualMachines: DEFAULT_VIRTUAL_MACHINES,
   servicePresets: [] as ServicePresetInstance[],
   customWorkloads: [] as CustomWorkload[],
+  gpu: DEFAULT_GPU,
   inventory: [] as InventoryVm[],
   inventorySettings: DEFAULT_INVENTORY_SETTINGS,
   inventorySources: [] as InventorySource[],
@@ -353,6 +358,7 @@ export function normalizePersistedState(persisted: unknown): SurveyorPersistedSl
     customWorkloads: Array.isArray(state.customWorkloads)
       ? (state.customWorkloads as CustomWorkload[])
       : [],
+    gpu: normalizeGpu(state.gpu),
   }
 }
 
@@ -438,6 +444,9 @@ export const createSurveyorStore = (storageKey = 'surveyor-state') => create<Sur
 
       setVirtualMachines: (v) =>
         set((s) => ({ virtualMachines: { ...s.virtualMachines, ...v } })),
+
+      setGpu: (g) =>
+        set((s) => ({ gpu: normalizeGpu({ ...s.gpu, ...g }) })),
 
       setVolumeMode: (mode) =>
         set(() => ({ volumeMode: mode })),

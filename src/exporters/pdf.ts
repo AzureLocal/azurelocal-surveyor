@@ -12,6 +12,7 @@ import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { SurveyorState } from '../state/store'
 import { RELEASE_LABEL } from '../engine/facts'
+import { describeGpu } from '../engine/gpu'
 import { computeCapacity, round2 } from '../engine/capacity'
 import { computeVolumeSummary } from '../engine/volumes'
 import { computeCompute } from '../engine/compute'
@@ -87,7 +88,7 @@ function utilizationBar(
   return y + 7
 }
 
-export function exportPdf(state: Pick<SurveyorState, 'hardware' | 'advanced' | 'volumes' | 'workloads' | 'avd' | 'sofs' | 'aks' | 'virtualMachines' | 'mabs' | 'avdEnabled' | 'sofsEnabled' | 'mabsEnabled' | 'servicePresets' | 'customWorkloads' | 'inventory' | 'inventorySettings'>): void {
+export function exportPdf(state: Pick<SurveyorState, 'hardware' | 'advanced' | 'volumes' | 'workloads' | 'avd' | 'sofs' | 'aks' | 'virtualMachines' | 'mabs' | 'avdEnabled' | 'sofsEnabled' | 'mabsEnabled' | 'servicePresets' | 'customWorkloads' | 'gpu' | 'inventory' | 'inventorySettings'>): void {
   const capacity = computeCapacity(state.hardware, state.advanced)
   const volumeSummary = computeVolumeSummary(state.volumes, capacity)
   const compute = computeCompute(state.hardware, state.advanced)
@@ -420,6 +421,7 @@ export function exportPdf(state: Pick<SurveyorState, 'hardware' | 'advanced' | '
     ['Smallest fit in modeled 2-16 node range', String(fit.requiredNodes ?? 'None')],
     ['Maintenance reserve nodes', String(fit.reserveNodes)],
     ['Deficits', `${round2(fit.current.deficits.vCpus)} vCPU; ${round2(fit.current.deficits.memoryGB)} GiB; ${round2(fit.current.deficits.poolTB)} TB pool`],
+    ...(state.gpu.enabled ? [['GPU', `${describeGpu(state.gpu)}. ${fit.current.gpu.fits ? 'Fits' : 'Exceeds the GPUs or VRAM'}: ${fit.current.gpu.slotsRequired} VMs need a GPU, ${fit.current.gpu.slotsAvailable} fit.`]] : []),
     ['Inventory assumptions', `${state.inventorySettings.sizingBasis}; ${state.inventorySettings.storageBasis} storage; ${state.inventorySettings.growthPct}% growth; ${state.inventorySettings.comfortFactor}x P95 safety`],
     ['Performance evidence', `${inventory.confidence}; CPU ${round2(inventory.cpuCoveragePct)}%, memory ${round2(inventory.memoryCoveragePct)}% coverage`],
     ...fit.current.errors.map(error => ['Constraint', error]), ...fit.warnings.map(warning => ['Assumption', warning]),

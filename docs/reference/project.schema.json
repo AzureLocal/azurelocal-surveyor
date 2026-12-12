@@ -99,6 +99,7 @@
         "virtualMachines": { "type": "object", "required": ["enabled", "groups"], "properties": { "enabled": { "type": "boolean" }, "groups": { "type": "array" } } },
         "servicePresets": { "type": "array" },
         "customWorkloads": { "type": "array" },
+        "gpu": { "type": "object", "description": "GPU workload inputs (enabled, modelId, countPerNode, mode, vmCount, vramPerVmGB, partitionsPerGpu). Optional: files written before GPU modelling omit it." },
         "inventory": { "type": "array", "items": { "$ref": "#/$defs/inventoryVm" } },
         "inventorySettings": { "type": "object" },
         "inventorySources": { "type": "array" }

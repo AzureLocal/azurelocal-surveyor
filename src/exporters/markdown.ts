@@ -24,8 +24,9 @@ import { computeAllCustomWorkloads } from '../engine/custom-workloads'
 import { computeAllServicePresets, getCatalogEntry } from '../engine/service-presets'
 import { runHealthCheck } from '../engine/healthcheck'
 import { RELEASE_LABEL } from '../engine/facts'
+import { describeGpu } from '../engine/gpu'
 
-export function generateMarkdown(state: Pick<SurveyorState, 'hardware' | 'advanced' | 'volumes' | 'avd' | 'sofs' | 'aks' | 'virtualMachines' | 'mabs' | 'avdEnabled' | 'sofsEnabled' | 'mabsEnabled' | 'servicePresets' | 'customWorkloads' | 'inventory' | 'inventorySettings'>): string {
+export function generateMarkdown(state: Pick<SurveyorState, 'hardware' | 'advanced' | 'volumes' | 'avd' | 'sofs' | 'aks' | 'virtualMachines' | 'mabs' | 'avdEnabled' | 'sofsEnabled' | 'mabsEnabled' | 'servicePresets' | 'customWorkloads' | 'gpu' | 'inventory' | 'inventorySettings'>): string {
   const capacity = computeCapacity(state.hardware, state.advanced)
   const summary = computeVolumeSummary(state.volumes, capacity)
   const compute = computeCompute(state.hardware, state.advanced)
@@ -180,6 +181,7 @@ export function generateMarkdown(state: Pick<SurveyorState, 'hardware' | 'advanc
     `Smallest modeled fit: ${fit.requiredNodes ?? 'none'} nodes within the planner’s 2–16 node range.`, '',
     `Deficits: ${round2(fit.current.deficits.vCpus)} vCPU; ${round2(fit.current.deficits.memoryGB)} GiB RAM; ${round2(fit.current.deficits.poolTB)} TB pool footprint.`, '',
     ...fit.current.errors.map(error => `- ${error}`), ...fit.warnings.map(warning => `- ${warning}`), '')
+  if (state.gpu.enabled) lines.push('## GPU', '', `${describeGpu(state.gpu)}.`, '', `GPU check: **${fit.current.gpu.fits ? 'Fits' : 'Exceeds the GPUs or VRAM'}** (${fit.current.gpu.slotsRequired} VMs need a GPU; ${fit.current.gpu.slotsAvailable} fit on ${fit.current.gpu.usableGpus} usable GPUs at ${round2(fit.current.gpu.vramPerSlotGB)} GiB VRAM each).`, '', `Source: Azure Local GPU support, https://learn.microsoft.com/azure/azure-local/manage/gpu-preparation`, '')
   if (state.inventory.length > 0) {
     const cell = (value: string) => value.replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ')
     lines.push('## VM Inventory', '', `Sizing: ${state.inventorySettings.sizingBasis}; storage: ${state.inventorySettings.storageBasis}; growth: ${state.inventorySettings.growthPct}%; P95 safety multiplier: ${state.inventorySettings.comfortFactor}.`, '',

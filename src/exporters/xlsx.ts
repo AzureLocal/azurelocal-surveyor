@@ -1,6 +1,7 @@
 import { computePlanning } from '../engine/planning'
 import { computeInventory } from '../engine/inventory'
 import { assessHardwareFit } from '../engine/fit'
+import { describeGpu } from '../engine/gpu'
 /**
  * XLSX exporter — SheetJS (#18: richer multi-sheet export).
  * Exports the full plan to a workbook matching the Excel sheet structure.
@@ -50,7 +51,7 @@ function makeSheet(header: string[], rows: Row[]): XLSX.WorkSheet {
   return ws
 }
 
-export function exportXlsx(state: Pick<SurveyorState, 'hardware' | 'advanced' | 'volumes' | 'workloads' | 'avd' | 'sofs' | 'aks' | 'virtualMachines' | 'mabs' | 'avdEnabled' | 'sofsEnabled' | 'mabsEnabled' | 'servicePresets' | 'customWorkloads' | 'inventory' | 'inventorySettings'>): void {
+export function exportXlsx(state: Pick<SurveyorState, 'hardware' | 'advanced' | 'volumes' | 'workloads' | 'avd' | 'sofs' | 'aks' | 'virtualMachines' | 'mabs' | 'avdEnabled' | 'sofsEnabled' | 'mabsEnabled' | 'servicePresets' | 'customWorkloads' | 'gpu' | 'inventory' | 'inventorySettings'>): void {
   const capacity = computeCapacity(state.hardware, state.advanced)
   const volumeSummary = computeVolumeSummary(state.volumes, capacity)
   const expansionHeadroom = computeExpansionHeadroom(
@@ -537,6 +538,7 @@ export function exportXlsx(state: Pick<SurveyorState, 'hardware' | 'advanced' | 
     ['Aggregate capacity fit', fit.fits === null ? 'No workloads' : fit.fits],
     ['Maintenance reserve nodes', fit.reserveNodes], ['Smallest fit in modeled 2–16 node range', fit.requiredNodes],
     ['vCPU deficit', fit.current.deficits.vCpus], ['RAM deficit GiB', fit.current.deficits.memoryGB], ['Pool footprint deficit TB', fit.current.deficits.poolTB],
+    ...(state.gpu.enabled ? [['GPU', describeGpu(state.gpu)], ['GPU VMs without a GPU', fit.current.deficits.gpuVms], ['GPU VRAM per VM slot GiB', fit.current.gpu.vramPerSlotGB], ['GPU check', fit.current.gpu.fits]] as Row[] : []),
     ['Inventory sizing basis', state.inventorySettings.sizingBasis], ['Inventory storage basis', state.inventorySettings.storageBasis],
     ['Inventory growth %', state.inventorySettings.growthPct], ['P95 safety multiplier', state.inventorySettings.comfortFactor],
     ['Performance confidence', inventory.confidence], ...fit.current.errors.map(error => ['Constraint', error] as Row), ...fit.warnings.map(warning => ['Assumption', warning] as Row),
