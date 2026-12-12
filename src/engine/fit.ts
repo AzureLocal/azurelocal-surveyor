@@ -42,6 +42,8 @@ export function assessHardwareFit(state: FitInputs) {
     }
     if (![demand.totalVCpus, demand.totalMemoryGB, requiredFootprintTB, cpu, memory, capacity.availableForVolumesTB].every(Number.isFinite)) errors.push('One or more planning inputs produced invalid capacity. Review the inputs.')
     const allVolumes = [...suggestedForNodes, ...state.volumes]
+    const avdHostTooBig = state.avdEnabled && computePlanning(state).avd.pools.some(pool => pool.sessionHostCount > 0 && (pool.memoryPerHostGB > hardware.memoryPerNodeGB - state.advanced.systemReservedMemoryGB || pool.vCpusPerHost > (hardware.hyperthreadingEnabled ? hardware.coresPerNode * 2 : hardware.coresPerNode)))
+    if (avdHostTooBig) errors.push('An AVD session host is larger than one machine can provide (vCPU or memory). Choose a smaller session host size or larger hosts; adding machines alone cannot resolve it.')
     const oversizedVm = state.inventory?.some(vm => vm.include && computeInventory([vm], { ...state.inventorySettings, growthPct: 0 }).totalMemoryGB > hardware.memoryPerNodeGB - state.advanced.systemReservedMemoryGB)
     if (oversizedVm) errors.push('An inventory VM needs more RAM than one host can provide. Choose larger hosts or revise that VM sizing; adding hosts alone cannot resolve it.')
     if (allVolumes.some(v => nodeCount < minNodesForResiliency(v.resiliency))) errors.push('A workload or planned volume uses resiliency that requires more nodes.')

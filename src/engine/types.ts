@@ -321,7 +321,16 @@ export interface WorkloadSummaryResult {
 
 // ─── AVD (Sheet: "AVD Planning") ─────────────────────────────────────────────
 
-export type AvdProfileStorageLocation = 'sofs' | 'azure-files' | 'external'
+/**
+ * Where the FSLogix profile containers live.
+ * sofs: a Scale-Out File Server guest cluster on this Azure Local cluster.
+ * cluster-volume: an SMB share on a volume of this cluster served by a file server VM you model separately (no SOFS guest cluster).
+ * azure-files and external: off the cluster, not counted in cluster storage.
+ */
+export type AvdProfileStorageLocation = 'sofs' | 'cluster-volume' | 'azure-files' | 'external'
+
+/** How the session host count is decided: from the users per host, or a host count you enter. */
+export type AvdHostSizingMode = 'users-per-host' | 'host-count'
 
 export interface AvdUserTypeMix {
   taskPct: number           // % of task workers (light profile)
@@ -345,6 +354,16 @@ export interface AvdHostPool {
   officeContainerSizeGB: number   // additional FSLogix Office Container per user
   dataDiskPerHostGB: number       // #31: additional data/temp disk per session host (0 if none)
   profileStorageLocation: AvdProfileStorageLocation  // #33
+  /** Session host vCPUs. Unset = the preset for the workload type (the default pool is Medium: 4 vCPU). */
+  sessionHostVCpus?: number
+  /** Session host memory in GiB. Unset = the preset for the workload type (the default pool is Medium: 16 GiB). */
+  sessionHostMemoryGB?: number
+  /** Unset = 'users-per-host'. */
+  hostSizingMode?: AvdHostSizingMode
+  /** users-per-host mode: users each host carries. Unset or 0 = derived from the host size (the limit of CPU and memory per user). */
+  usersPerHostInput?: number
+  /** host-count mode: the number of session hosts. */
+  sessionHostCountInput?: number
 }
 
 export interface AvdInputs {
@@ -368,6 +387,11 @@ export interface AvdPoolResult {
   sizingUsers: number
   vCpusPerHost: number
   memoryPerHostGB: number
+  /** True when the host size is entered, false when it follows the workload type preset. */
+  customHostSize: boolean
+  hostSizingMode: AvdHostSizingMode
+  /** True when users per host is above what the host's CPU or memory carries (host-count mode, or an entered users per host). */
+  densityExceeded: boolean
   cpuLimitedUsersPerHost: number
   ramLimitedUsersPerHost: number
   limitingFactor: 'cpu' | 'ram' | 'preset'

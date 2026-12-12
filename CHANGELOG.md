@@ -11,6 +11,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Sizing handoff for Trailwright** on the Reports page: `azure-local-sizing-handoff-YYYY-MM-DD.json` (`kind: azurelocal-sizing-handoff`, `schemaVersion: 1.1`) carries the sized cluster in the Azure Local Toolkit infrastructure.yml (schema 5) vocabulary: machines, single rack or rack aware, cores and memory per machine, drives per machine, the volumes with their schema 5 resiliency and New-Volume size, and the frozen sizing results and health check. Azure Local Trailwright imports it. Contract in `docs/reference/sizing-handoff.md`, JSON schema and example next to it, both checked by unit tests.
 
+- **AVD session host size** (issue 158): each session host group takes a vCPU and memory per host (default stays the workload preset, Medium 4 vCPU / 16 GiB) and is sized either by users per host (derived from the host size, or entered) or by a host count you enter. The fit check and the sizing handoff totals use the chosen size, and the fit check fails when a session host is larger than one machine. FSLogix storage placement gains a **Cluster volume (file server VM)** choice next to SOFS, Azure Files and External, so a plan no longer needs a Scale-Out File Server guest cluster.
+
 ### Changed
 
 - The as-built comparison reads the Azure Local Toolkit's `infrastructure.yml` (schema 5) as its source (owner decision O8): the machine count from `nodes[]`, cores and memory per machine, the drives and a rack aware build. Paste the file as it is (YAML or JSON); the older record, project and manifest forms are still accepted. `js-yaml` (already in the lock file) is now a runtime dependency.
