@@ -13,6 +13,7 @@ import DriveLayoutPage from './pages/DriveLayoutPage'
 import MabsPage from './pages/MabsPage'
 import AboutPage from './pages/AboutPage'
 import Layout from './components/Layout'
+import ReturningVisitPrompt from './components/ReturningVisitPrompt'
 import FitPage from './pages/FitPage'
 import ProjectPage from './pages/ProjectPage'
 import PlanningHomePage from './pages/PlanningHomePage'
@@ -31,6 +32,7 @@ const legacy = ['hardware', 'workloads', 'fit', 'projects', 'avd', 'sofs', 'aks'
 export default function App() {
   const storage = useLocation().pathname.startsWith('/storage')
   return <PlanStoreContext.Provider value={storage ? storagePlanStore : workloadPlanStore}>
+    <ReturningVisitPrompt />
     <Layout key={storage ? 'storage' : 'workload'}>
       <Routes>
         <Route path="/" element={<HomePage />} />
