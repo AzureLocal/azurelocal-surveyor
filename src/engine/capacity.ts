@@ -327,3 +327,16 @@ export function computeExpansionHeadroom(
     rows,
   }
 }
+
+const RESILIENCY_NAMES: Record<ResiliencyType, string> = {
+  'two-way-mirror': 'Two-Way Mirror',
+  'three-way-mirror': 'Three-Way Mirror',
+  'dual-parity': 'Dual Parity',
+  'nested-two-way': 'Nested Two-Way',
+  'four-way-mirror': 'Four-Way Mirror',
+}
+
+/** Name of a resiliency option for report headings and labels (issue 161). */
+export function resiliencyDisplayName(r: string): string {
+  return RESILIENCY_NAMES[r as ResiliencyType] ?? r
+}

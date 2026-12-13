@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react'
 import type { CapacityResult } from '../engine/types'
-import { round2, TB_TO_TiB } from '../engine/capacity'
+import { round2, TB_TO_TiB, resiliencyDisplayName } from '../engine/capacity'
 import { seventyPctLineTB } from '../engine/thresholds'
 
 // ─── Capacity Pool Stacked Bar (#10 + AB#4639 70%-line) ──────────────────────
@@ -84,19 +84,6 @@ function CapacityStackedBar({
       </div>
     </div>
   )
-}
-
-const RESILIENCY_LABELS: Record<string, string> = {
-  'two-way-mirror':   'Two-Way Mirror (50%)',
-  'three-way-mirror': 'Three-Way Mirror (33%)',
-  'dual-parity':      'Dual Parity',
-  'nested-two-way':   'Nested Two-Way (25%)',
-  'four-way-mirror':  'Four-Way Mirror, rack aware (25%)',
-}
-
-/** Display name of a resiliency option, without the efficiency suffix (issue 161). */
-export function resiliencyDisplayName(r: string): string {
-  return (RESILIENCY_LABELS[r] ?? r).replace(/\s*\(\d+%\)$/, '').replace(/, rack aware/, '')
 }
 
 const GLOSSARY = [

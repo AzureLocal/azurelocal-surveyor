@@ -23,7 +23,7 @@ const workloadLinks = [
   ['/planning', 'Planning paths'], ['/planning/workloads', 'Workloads'],
   ['/planning/specialized', 'Specialized Workloads'], ['/planning/hardware', 'Hardware'],
   ['/planning/volumes', 'Storage Design'], ['/planning/fit', 'Fit & Recommendations'],
-  ['/planning/recommendations', 'Hardware Options'], ['/planning/reports', 'Reports & Exports'],
+  ['/planning/recommendations', 'Hardware Options'], ['/planning/size', 'Size from Requirements'], ['/planning/reports', 'Reports & Exports'],
 ]
 
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -23,6 +23,7 @@ import SpecializedPage from './pages/SpecializedPage'
 import RecommendationsPage from './pages/RecommendationsPage'
 import HelpPage from './pages/HelpPage'
 import AsBuiltPage from './pages/AsBuiltPage'
+import SizingCalculatorPage from './pages/SizingCalculatorPage'
 import { PlanStoreContext } from './state/usePlanStore'
 import { storagePlanStore, useSurveyorStore as workloadPlanStore } from './state/store'
 
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="/planning/workloads" element={<WorkloadsPage />} />
         <Route path="/planning/specialized" element={<SpecializedPage />} />
         <Route path="/planning/recommendations" element={<RecommendationsPage />} />
+        <Route path="/planning/size" element={<SizingCalculatorPage />} />
         <Route path="/planning/fit" element={<FitPage />} />
         <Route path="/planning/as-built" element={<AsBuiltPage />} />
         <Route path="/planning/reports" element={<ReportsPage />} />

@@ -19,7 +19,11 @@ const full = {
   osDiskPerVmGB: 100, storageTB: 5, internalMirrorFactor: 2, bandwidthMbps: 500,
 }
 const parse = (v: unknown) => parseCustomWorkloadsJson(JSON.stringify(v))
-const strip = ({ id: _id, ...rest }: CustomWorkload) => rest
+const strip = (w: CustomWorkload) => {
+  const rest: Partial<CustomWorkload> = { ...w }
+  delete rest.id
+  return rest
+}
 
 describe('schema validation', () => {
   it('imports a minimal payload (name only) with defaults and no warnings', () => {
@@ -39,7 +43,8 @@ describe('schema validation', () => {
     expect(r.workloads).toEqual([])
   })
   it.each(['vmCount', 'vCpusPerVm', 'memoryPerVmGB'])('a missing %s takes its default without a warning', (f) => {
-    const { [f]: _omitted, ...rest } = full as Record<string, unknown>
+    const rest: Record<string, unknown> = { ...full }
+    delete rest[f]
     expect(parse(rest).warnings).toEqual([])
   })
   it('names the field when a value is out of range and uses the default', () => {

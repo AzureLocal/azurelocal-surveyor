@@ -12,6 +12,7 @@ Question: does my combined workload demand fit this hardware, and how many same-
 - **Single node:** the page reports that N+1 cannot be met and why.
 - **Rack aware:** also shows whether the surviving zone can run the full demand if one rack fails.
 - **Not claimed:** per-VM placement, storage performance, networking or hardware support. A VM larger than one host is reported separately because more nodes cannot fix it.
+- **Size from Requirements** turns vCPU, memory and usable storage totals into hardware options. See [Size hardware from requirements](./size-from-requirements.md).
 - **Built vs sized** (linked from the page) compares the same demand with hardware that was actually built. See [As-built comparison](./as-built-fit.md).
 
 ## Recommendations (Hardware options)

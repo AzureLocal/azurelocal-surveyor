@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { resiliencyDisplayName } from '../../components/CapacityReport'
 import capacityReport from '../../components/CapacityReport.tsx?raw'
 import xlsxSource from '../../exporters/xlsx.ts?raw'
-import { computeCapacity } from '../capacity'
+import { computeCapacity, resiliencyDisplayName } from '../capacity'
 import { DEFAULT_ADVANCED_SETTINGS } from '../types'
 import { useSurveyorStore } from '../../state/store'
 
