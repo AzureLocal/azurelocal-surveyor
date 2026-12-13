@@ -14,12 +14,13 @@ Thank you for your interest in contributing.
 ```bash
 git clone https://github.com/AzureLocal/azurelocal-surveyor.git
 cd azurelocal-surveyor
-npm install
-npm run dev        # dev server
+npm ci
+npm run dev        # dev server (http://localhost:5173/azurelocal-surveyor/)
 npm test           # run all parity + unit tests
 npm run typecheck  # tsc --noEmit
 npm run lint       # eslint
 npm run build      # production build
+npx playwright test  # browser tests (run npx playwright install first)
 ```
 
 ## Adding a new workload type
@@ -35,15 +36,14 @@ npm run build      # production build
 
 ## Branch strategy
 
-- `main` — always deployable; protected
-- `dev` — integration branch; PRs target here
+- `main` — always deployable; protected; pull requests target it and every push to it is built and published
 - Feature branches: `feat/<name>`, bug fixes: `fix/<name>`
 
 ## Pull requests
 
 - Describe what Excel sheet or formula the change relates to.
 - Include before/after values from the reference workbook.
-- All CI checks must pass.
+- All CI checks must pass: lint, tests, build, the documentation build and the browser tests (`.github/workflows/deploy.yml`).
 
 ## Reporting issues
 

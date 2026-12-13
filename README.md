@@ -49,6 +49,8 @@ Already deployed your cluster? Use [Azure Local S2DCartographer](https://github.
 
 ## What's new in v2.9.0
 
+Unreleased work on `main` (see the changelog's Unreleased section) adds the sizing handoff, GPU workload modelling ([guide](docs/engine/gpu.md)), AVD session host size and a cluster volume profile location ([guide](docs/engine/avd.md)), and [Size from Requirements](docs/guide/size-from-requirements.md). The table below covers 2.9.0 plus the handoff.
+
 Surveyor 2.9.0 plans against **Azure Local 12.2611 (latest)**. Every platform rule it encodes is listed with its Microsoft Learn link and verification date on the in-app References page.
 
 | Area | What changed |
@@ -60,7 +62,7 @@ Surveyor 2.9.0 plans against **Azure Local 12.2611 (latest)**. Every platform ru
 | **Built vs sized** | Paste the environment's `infrastructure.yml` (schema 5: `nodes[]`, `hardware.cpu_cores`, `hardware.memory_gib`, `hardware.drives`, `scenario.topology`) or a small as-built JSON, and compare it with sized demand and N+1 headroom. |
 | **JSON Schemas** | Versioned schemas for the project and plan files in `docs/reference`, validated by tests. Project `stateVersion` is now 11 (10 still opens). |
 | **Security** | SheetJS 0.20.3 (pinned) replaces xlsx 0.18.5; jsPDF 4. A privacy guard test blocks network calls. |
-| **Sizing handoff** | Reports exports `azure-local-sizing-handoff-YYYY-MM-DD.json` (schema 1.1, adds `storage.volumes[].provisioning_type`) in the key names of `infrastructure.yml`, for Trailwright. |
+| **Sizing handoff** | Reports exports `azure-local-sizing-handoff-YYYY-MM-DD.json` (schema 1.3; see the [changelog](CHANGELOG.md) for the minor versions) in the key names of `infrastructure.yml`, for Trailwright. |
 | **Documentation** | Screen guide, RVTools import guide, as-built guide, privacy and data page. |
 
 Earlier highlights: v2.8.0 separated Storage Sizing and Workload Planning; v2.0 added AKS multi-cluster, VM groups, SOFS layouts and per-volume resiliency. See the [changelog](CHANGELOG.md).
@@ -119,6 +121,8 @@ npm test
 npm run build
 ```
 
+To build the documentation site (VitePress, as CI does): `npm ci --prefix docs` then `npm run docs:build --prefix docs`.
+
 Tests live in `src/engine/__tests__/`, `src/state/` and `src/exporters/`. All must pass before any change is merged. Browser tests (`npx playwright test`, files in `tests/browser`) run in CI against the built site.
 
 ## Saving and privacy
@@ -135,7 +139,7 @@ Surveyor (sizing handoff) -> Trailwright (infrastructure.yml) -> hardware discov
 
 | Direction | What | Name |
 |---|---|---|
-| Out (planning) | The sized cluster, in the key names of `infrastructure.yml` | `azure-local-sizing-handoff-YYYY-MM-DD.json`, schema 1.1 ([contract](docs/reference/sizing-handoff.md)); [Trailwright](https://azurelocal.cloud/azurelocal-trailwright/) imports it on Review and export, Import |
+| Out (planning) | The sized cluster, in the key names of `infrastructure.yml` | `azure-local-sizing-handoff-YYYY-MM-DD.json`, schema 1.3 ([contract](docs/reference/sizing-handoff.md)); [Trailwright](https://azurelocal.cloud/azurelocal-trailwright/) imports it on Review and export, Import |
 | Out (record) | The full plan | The plan manifest (JSON) and the project file; Ranger and other automation read the manifest |
 | In (as built) | What was built | The environment's `infrastructure.yml` (schema 5), pasted into **Compare with as-built hardware**; YAML or JSON. The older small as-built JSON still works |
 
