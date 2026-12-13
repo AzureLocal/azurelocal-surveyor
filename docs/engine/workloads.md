@@ -40,6 +40,7 @@ The aggregate numbers then feed:
 - AKS sizing in Surveyor covers base AKS infrastructure. Arc-enabled application platforms are modeled separately as service presets.
 - RemoteApp is not yet a first-class workload type in the AVD data model. Current AVD estimates are the host-pool baseline.
 - Custom workloads are the escape hatch for anything not represented by a dedicated planner.
+- JSON import rules: a workload without a `name` rejects the whole file. Any other missing field takes its default (1 VM, 4 vCPU, 16 GiB, 200 GB OS disk, no data storage, mirror factor 1). A value out of range (`internalMirrorFactor` outside 1 to 4, a negative size) is replaced by the default and reported, unknown fields are ignored and reported, a name over 100 characters is shortened, and the removed `resiliency` field is dropped silently. A name that already exists is added as another group; nothing is overwritten.
 
 ## Seeding from an existing estate (RVTools)
 

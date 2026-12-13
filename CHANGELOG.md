@@ -16,6 +16,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - **Sizing handoff 1.3** (issue 162): when the volume plan is empty, `storage.volumes` is filled from the enabled workloads (AVD, AKS, virtual machines, SOFS, MABS, service presets, custom workloads, inventory), and the new `storage.volumes_source` (`plan`, `workloads` or `none`) says which. The schema, example and `docs/reference/sizing-handoff.md` are updated, and unit tests validate the output against the schema.
 
+- **Custom workloads import** (issue 148): the JSON import now reports what it changed instead of silently defaulting. An out-of-range value (for example `internalMirrorFactor` above 4, a negative disk size) is replaced by its default and named in a note, unknown fields are ignored and named, and a name over 100 characters is shortened. The removed `resiliency` field is still dropped without a note, and a duplicate name is added as another group. `src/engine/__tests__/custom-workloads.import.test.ts` covers validation, legacy fields, safety, engine totals and volumes, and the export, import and saved-project round trip.
+
 ### Changed
 
 - **Report resiliency labels** (issue 161): the Capacity Report names the selected resiliency in its efficiency and effective usable rows, with the percentage taken from the capacity result. The two-way and three-way rows that are not selected stay as comparison rows labelled "Comparison, not selected". The Excel best practice heading takes its resiliency from the plan instead of always saying Three-Way Mirror.

@@ -74,14 +74,16 @@ export default function CustomWorkloads() {
   function handleImportJson(text: string) {
     setImportError(null)
     setImportSummary(null)
-    const { workloads, error } = parseCustomWorkloadsJson(text)
+    const { workloads, error, warnings } = parseCustomWorkloadsJson(text)
     if (error) {
       setImportError(error)
       return
     }
+    // A workload with the same name as an existing one is added as another group (ids stay unique); nothing is overwritten.
     for (const wl of workloads) {
       addCustomWorkload(wl)
     }
+    if (warnings.length > 0) setImportSummary(`Imported ${workloads.length} workload${workloads.length !== 1 ? 's' : ''} with notes: ${warnings.join(' ')}`)
   }
 
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
