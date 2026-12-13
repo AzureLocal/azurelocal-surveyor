@@ -1,10 +1,25 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSurveyorStore, storageSnapshot } from './store'
 import { createProject, parseProject } from './project'
 import { storageReportData, storageMarkdown } from '../exporters/storage'
 import { computePlanning } from '../engine/planning'
 
+// The suite runs in Node (vite.config.ts), which has no usable localStorage, and the persist middleware writes on every
+// state change. Give each test an in-memory one so the stores behave as they do in the browser.
+function memoryStorage() {
+  const data = new Map<string, string>()
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, String(v)),
+    removeItem: (k: string) => void data.delete(k),
+  }
+}
+
 describe('Independent planning areas', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', memoryStorage())
+  })
+
   it('isolates hardware, workloads, restore and reset between stores', () => {
     const workload = createSurveyorStore('test-workload')
     const storage = createSurveyorStore('surveyor-storage-state')
