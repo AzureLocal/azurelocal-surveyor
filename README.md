@@ -49,9 +49,9 @@ Already deployed your cluster? Use [Azure Local S2DCartographer](https://github.
 
 ## What's new in v2.9.0
 
-Unreleased work on `main` (see the changelog's Unreleased section) adds the sizing handoff, GPU workload modelling ([guide](docs/engine/gpu.md)), AVD session host size and a cluster volume profile location ([guide](docs/engine/avd.md)), and [Size from Requirements](docs/guide/size-from-requirements.md). The table below covers 2.9.0 plus the handoff.
+Unreleased work on `main` (see the changelog's Unreleased section) adds the sizing handoff, GPU workload modelling ([guide](docs/engine/gpu.md)), AVD session host size and a cluster volume profile location ([guide](docs/engine/avd.md)), and [Size from Requirements](docs/guide/size-from-requirements.md). The table below covers 2.9.0 only. Unreleased work moves the planning basis to Azure Local 12.2611.
 
-Surveyor 2.9.0 plans against **Azure Local 12.2611 (latest)**. Every platform rule it encodes is listed with its Microsoft Learn link and verification date on the in-app References page.
+Surveyor 2.9.0 plans against **Azure Local 12.2609 (latest)**. Every platform rule it encodes is listed with its Microsoft Learn link and verification date on the in-app References page.
 
 | Area | What changed |
 |---|---|
@@ -62,7 +62,6 @@ Surveyor 2.9.0 plans against **Azure Local 12.2611 (latest)**. Every platform ru
 | **Built vs sized** | Paste the environment's `infrastructure.yml` (schema 5: `nodes[]`, `hardware.cpu_cores`, `hardware.memory_gib`, `hardware.drives`, `scenario.topology`) or a small as-built JSON, and compare it with sized demand and N+1 headroom. |
 | **JSON Schemas** | Versioned schemas for the project and plan files in `docs/reference`, validated by tests. Project `stateVersion` is now 11 (10 still opens). |
 | **Security** | SheetJS 0.20.3 (pinned) replaces xlsx 0.18.5; jsPDF 4. A privacy guard test blocks network calls. |
-| **Sizing handoff** | Reports exports `azure-local-sizing-handoff-YYYY-MM-DD.json` (schema 1.3; see the [changelog](CHANGELOG.md) for the minor versions) in the key names of `infrastructure.yml`, for Trailwright. |
 | **Documentation** | Screen guide, RVTools import guide, as-built guide, privacy and data page. |
 
 Earlier highlights: v2.8.0 separated Storage Sizing and Workload Planning; v2.0 added AKS multi-cluster, VM groups, SOFS layouts and per-volume resiliency. See the [changelog](CHANGELOG.md).

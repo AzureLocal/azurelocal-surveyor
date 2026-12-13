@@ -12,6 +12,7 @@ Surveyor is a static website. Everything you enter is processed in your browser.
 
 - **localStorage** holds the working plan so a refresh does not lose it. Keys: `surveyor-state` (Workload Planning) and `surveyor-storage-state` (Storage Sizing). The data stays in that browser profile; it is not synced and not a backup.
 - Clear it from the browser's site-data controls, from **Reset** in the plan, or on a shared computer by using a private window. Browsers can also clear it on their own, so download a project for anything you need to keep.
+- When you return with saved settings, Surveyor asks once per visit whether to **Keep my settings** or **Start fresh**. Nothing is deleted unless you choose Start fresh, and the choice is remembered only for that browser tab session (in `sessionStorage`), so the question comes back on your next visit.
 - Saved projects and exports are files you download and control.
 
 ## Share links

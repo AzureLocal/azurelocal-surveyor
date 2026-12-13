@@ -13,6 +13,7 @@ Surveyor can roll up demand from:
 - MABS
 - Arc-enabled service presets
 - custom workloads
+- a GPU card (optional, off by default): GPU model, GPUs per node, assignment mode (DDA or GPU-P), GPU VMs and VRAM per VM. It does not add vCPU, memory or storage to the totals; the fit check compares its GPU and VRAM demand with the GPUs left after the maintenance reserve. See [GPU](./gpu.md).
 
 Each scenario contributes three numbers to the shared summary:
 
