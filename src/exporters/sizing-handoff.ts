@@ -10,7 +10,7 @@
  *
  * Contract: kind "azurelocal-sizing-handoff", schemaVersion "MAJOR.MINOR" (consumers check the major only; a new
  * optional field is a minor bump). 1.1 added storage.volumes[].provisioning_type, the schema 5 name; provisioning
- * carries the same value for 1.0 readers until the next major. 1.2 added the optional gpu block (present only when GPU
+ * carries the same value for 1.0 readers until the next major. 1.3 added storage.volumes_source and fills storage.volumes from the enabled workloads when the volume plan is empty. 1.2 added the optional gpu block (present only when GPU
  * modelling is on), so a 1.0 or 1.1 reader that ignores unknown keys keeps working. Documented in docs/reference/sizing-handoff.md with a
  * JSON schema next to it.
  */
@@ -21,13 +21,13 @@ import { computeCompute } from '../engine/compute'
 import { RELEASE_LABEL } from '../engine/facts'
 import { runHealthCheck } from '../engine/healthcheck'
 import { assessGpu, getGpuModel, type GpuInputs } from '../engine/gpu'
-import { computePlanning } from '../engine/planning'
+import { computePlanning, suggestPlanningVolumes } from '../engine/planning'
 import type { ResiliencyType } from '../engine/types'
 import { computeVolumeSummary } from '../engine/volumes'
 import type { SurveyorState } from '../state/store'
 
 export const SIZING_HANDOFF_KIND = 'azurelocal-sizing-handoff'
-export const SIZING_HANDOFF_VERSION = '1.2'
+export const SIZING_HANDOFF_VERSION = '1.3'
 
 /** infrastructure.yml storage.volumes[].resiliency for each Surveyor resiliency. */
 export const SCHEMA5_RESILIENCY: Record<ResiliencyType, 'two_way' | 'three_way' | 'four_way' | 'parity' | 'nested_two_way'> = {
@@ -74,6 +74,11 @@ export interface SizingHandoff {
      * provisioning_type is infrastructure.yml storage.volumes[].provisioning_type. provisioning is the same value, kept
      * for schemaVersion 1.0 readers and removed in 2.0.
      */
+    /**
+     * Where volumes came from (schemaVersion 1.3): "plan" is the volume plan the user entered, "workloads" is the volume set
+     * Surveyor derives from the enabled workloads when the volume plan is empty, "none" is a plan with neither.
+     */
+    volumes_source: 'plan' | 'workloads' | 'none'
     volumes: { name: string; size_gib: number; resiliency: string; provisioning_type: 'fixed' | 'thin'; provisioning: 'fixed' | 'thin' }[]
   }
   /** GPU workload, present only when GPU modelling is on (schemaVersion 1.2). VRAM in GiB. */
@@ -155,6 +160,11 @@ export function createSizingHandoff(state: HandoffState, now: Date = new Date())
   const compute = computeCompute(hw, state.advanced)
   const workloadTotals = computePlanning(state).workloadTotals
   const health = runHealthCheck({ hardware: hw, settings: state.advanced, volumes: state.volumes, capacity, compute, workloadSummary: workloadTotals })
+  // Issue 162: an empty volume plan does not mean an empty cluster. Fall back to the volumes the enabled workloads need.
+  const planned = state.volumes.filter((v) => v.plannedSizeTB > 0)
+  const fromWorkloads = planned.length === 0 ? suggestPlanningVolumes(state).filter((v) => v.plannedSizeTB > 0) : []
+  const handoffVolumes = planned.length > 0 ? planned : fromWorkloads
+  const volumesSource: 'plan' | 'workloads' | 'none' = planned.length > 0 ? 'plan' : fromWorkloads.length > 0 ? 'workloads' : 'none'
   const hasCache = hw.cacheMediaType !== 'none' && hw.cacheDrivesPerNode > 0
 
   return {
@@ -178,7 +188,8 @@ export function createSizingHandoff(state: HandoffState, now: Date = new Date())
     storage: {
       default_resiliency: SCHEMA5_RESILIENCY[capacity.resiliencyType],
       infrastructure_volume_tb: state.advanced.infraVolumeSizeTB,
-      volumes: state.volumes.map((v) => ({
+      volumes_source: volumesSource,
+      volumes: handoffVolumes.map((v) => ({
         name: v.name,
         size_gib: tbToGib(v.plannedSizeTB),
         resiliency: SCHEMA5_RESILIENCY[v.resiliency],

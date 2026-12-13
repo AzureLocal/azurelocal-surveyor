@@ -52,6 +52,7 @@
       "properties": {
         "default_resiliency": { "$ref": "#/$defs/resiliency" },
         "infrastructure_volume_tb": { "type": "number", "minimum": 0 },
+        "volumes_source": { "enum": ["plan", "workloads", "none"], "description": "Where volumes came from: the volume plan, the volume set derived from the enabled workloads when the volume plan is empty, or none. Written since schemaVersion 1.3." },
         "volumes": {
           "type": "array",
           "description": "infrastructure.yml storage.volumes[]. size_gib is the planned size (decimal TB) in GiB, rounded down: the size to give New-Volume.",

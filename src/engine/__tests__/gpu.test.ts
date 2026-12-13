@@ -121,9 +121,9 @@ describe('reports and the sizing handoff', () => {
   it('carries the GPU inputs in the plan manifest', () => {
     expect(createPlanManifest(withGpu()).inputs.gpu).toMatchObject({ enabled: true, countPerNode: 2 })
   })
-  it('writes a gpu block at schemaVersion 1.2 and omits it when GPU is off', () => {
+  it('writes a gpu block at schemaVersion 1.3 and omits it when GPU is off', () => {
     const h = createSizingHandoff(withGpu({ modelId: 'nvidia-l40s', mode: 'gpu-p', partitionsPerGpu: 4, vramPerVmGB: 12 }), NOW)
-    expect(h.schemaVersion).toBe('1.2')
+    expect(h.schemaVersion).toBe('1.3')
     expect(h.gpu).toEqual({ model: 'NVIDIA L40S', count_per_node: 2, assignment_mode: 'gpu_p', vm_count: 3, vram_per_vm_gib: 12, vram_per_gpu_gib: 48, partitions_per_gpu: 4, fits: true })
     expect(validate(h), JSON.stringify(validate.errors)).toBe(true)
     const dda = createSizingHandoff(withGpu({ vmCount: 99 }), NOW)

@@ -19,7 +19,7 @@ describe('sizing handoff for Trailwright', () => {
     const h = createSizingHandoff({ ...useSurveyorStore.getState() }, NOW)
     expect(validate(h), JSON.stringify(validate.errors)).toBe(true)
     const hw = useSurveyorStore.getState().hardware
-    expect(h).toMatchObject({ kind: 'azurelocal-sizing-handoff', schemaVersion: '1.2', generatedBy: 'azurelocal-surveyor', generatedAt: NOW.toISOString() })
+    expect(h).toMatchObject({ kind: 'azurelocal-sizing-handoff', schemaVersion: '1.3', generatedBy: 'azurelocal-surveyor', generatedAt: NOW.toISOString() })
     expect(h.targetRelease).toMatch(/^Azure Local 12\.\d{4}$/)
     expect(h.cluster).toEqual({ node_count: hw.nodeCount, topology: 'standard' })
     expect(h.hardware.cpu_cores).toBe(hw.coresPerNode)
@@ -65,6 +65,34 @@ describe('the published example', () => {
     const fresh = { ...createSizingHandoff(state, NOW), surveyorVersion: 'x.y.z' }
     expect(JSON.parse(exampleText)).toEqual(fresh)
     expect(validate(fresh)).toBe(true)
+  })
+})
+
+describe('volumes come from the workloads when the volume plan is empty (issue 162)', () => {
+  const vms = { enabled: true, vCpuOvercommitRatio: 1, groups: [{ id: 'g1', name: 'App servers', vmCount: 10, vCpusPerVm: 4, memoryPerVmGB: 16, storagePerVmGB: 512 }] }
+
+  it('fills storage.volumes from the enabled workloads and says so', () => {
+    const h = createSizingHandoff({ ...useSurveyorStore.getState(), volumes: [], virtualMachines: vms }, NOW)
+    expect(h.schemaVersion).toBe('1.3')
+    expect(h.storage.volumes_source).toBe('workloads')
+    expect(h.storage.volumes.length).toBeGreaterThan(0)
+    expect(h.storage.volumes.find((v) => v.name === 'VM-Appservers')?.size_gib).toBe(tbToGib(5))
+    expect(validate(h), JSON.stringify(validate.errors)).toBe(true)
+  })
+
+  it('keeps the volume plan when there is one', () => {
+    const volumes = [{ id: 'v1', name: 'Data', resiliency: 'two-way-mirror' as const, provisioning: 'fixed' as const, plannedSizeTB: 1 }]
+    const h = createSizingHandoff({ ...useSurveyorStore.getState(), volumes, virtualMachines: vms }, NOW)
+    expect(h.storage.volumes_source).toBe('plan')
+    expect(h.storage.volumes.map((v) => v.name)).toEqual(['Data'])
+  })
+
+  it('reports none when there are no volumes and no workloads', () => {
+    const base = useSurveyorStore.getState()
+    const h = createSizingHandoff({ ...base, volumes: [], virtualMachines: { ...base.virtualMachines, enabled: false }, avdEnabled: false, sofsEnabled: false, mabsEnabled: false, aks: { ...base.aks, enabled: false }, servicePresets: [], customWorkloads: [] }, NOW)
+    expect(h.storage.volumes_source).toBe('none')
+    expect(h.storage.volumes).toEqual([])
+    expect(validate(h)).toBe(true)
   })
 })
 
