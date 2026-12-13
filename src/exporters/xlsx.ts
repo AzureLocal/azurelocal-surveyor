@@ -125,7 +125,7 @@ export function exportXlsx(state: Pick<SurveyorState, 'hardware' | 'advanced' | 
     const row = quickStart.rows[0]
     capRows.push(
       [],
-      ['--- Best Practice Reference (Three-Way Mirror) ---', '', ''],
+      [`--- Best Practice Reference (${row.resiliencyLabel}) ---`, '', ''],
       ['Equal Volume Count', row.volumeCount, `1 per node (${row.resiliencyLabel})`],
       ['Calculator Size (TB)', row.calculatorSizeTB, 'Effective usable ÷ volume count'],
       ['WAC Size (TiB)', row.wacSizeTiB, 'Binary-unit value for New-Volume -Size'],

@@ -94,6 +94,11 @@ const RESILIENCY_LABELS: Record<string, string> = {
   'four-way-mirror':  'Four-Way Mirror, rack aware (25%)',
 }
 
+/** Display name of a resiliency option, without the efficiency suffix (issue 161). */
+export function resiliencyDisplayName(r: string): string {
+  return (RESILIENCY_LABELS[r] ?? r).replace(/\s*\(\d+%\)$/, '').replace(/, rack aware/, '')
+}
+
 const GLOSSARY = [
   { term: 'Raw Capacity',      def: "Manufacturer's advertised TB across all capacity drives (drive size × drives/node × nodes)." },
   { term: 'Pool After Overhead', def: 'Raw pool minus ~1% S2D metadata overhead. This is the addressable pool space before reserve and infra volume are deducted.' },
@@ -126,6 +131,8 @@ export default function CapacityReport({
   const threeWayEffectiveTB = round2(result.availableForVolumesTB * (1 / 3))
   const isDefaultTwoWay = result.resiliencyType === 'two-way-mirror'
   const isDefaultThreeWay = result.resiliencyType === 'three-way-mirror'
+  const selectedName = resiliencyDisplayName(result.resiliencyType)
+  const selectedEfficiencyPct = (result.resiliencyFactor * 100).toFixed(1)
 
   return (
     <div className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
@@ -175,30 +182,40 @@ export default function CapacityReport({
 
           <Section label="Planning Number (usable data space)" />
           {/* AB#4640 — label as "usable data" (not footprint); show TB + TiB */}
-          <Row label="Three-Way Mirror efficiency" value="33.3% (1 usable ÷ 3 footprint)" highlight={isDefaultThreeWay} bold={isDefaultThreeWay} sub={isDefaultThreeWay ? 'current default resiliency' : undefined} />
-          <Row label="Two-Way Mirror efficiency" value="50.0% (1 usable ÷ 2 footprint)" highlight={isDefaultTwoWay} bold={isDefaultTwoWay} sub={isDefaultTwoWay ? 'current default resiliency' : undefined} />
+          {/* Issue 161: the selected resiliency is labelled from the plan; the two common options that are not selected stay as labelled comparison rows. */}
           <Row
-            label="Effective usable data — Three-Way Mirror"
-            value={`${threeWayEffectiveTB} TB / ${round2(threeWayEffectiveTB * TB_TO_TiB)} TiB`}
-            highlight={isDefaultThreeWay}
-            bold={isDefaultThreeWay}
-            sub={isDefaultThreeWay ? 'plan workloads against this (usable data, not footprint)' : 'usable data space'}
+            label={`Selected resiliency: ${selectedName} efficiency`}
+            value={`${selectedEfficiencyPct}%`}
+            highlight
+            bold
+            sub="current default resiliency"
           />
           <Row
-            label="Effective usable data — Two-Way Mirror"
-            value={`${twoWayEffectiveTB} TB / ${round2(twoWayEffectiveTB * TB_TO_TiB)} TiB`}
-            highlight={isDefaultTwoWay}
-            bold={isDefaultTwoWay}
-            sub={isDefaultTwoWay ? 'plan workloads against this (usable data, not footprint)' : 'usable data space'}
+            label={`Effective usable data: ${selectedName} (selected)`}
+            value={`${round2(result.effectiveUsableTB)} TB / ${round2(result.effectiveUsableTB * TB_TO_TiB)} TiB`}
+            highlight
+            bold
+            sub="plan workloads against this (usable data, not footprint)"
           />
-          {!isDefaultTwoWay && !isDefaultThreeWay && (
-            <Row
-              label={`Effective usable data — ${RESILIENCY_LABELS[result.resiliencyType] ?? result.resiliencyType} (default)`}
-              value={`${round2(result.effectiveUsableTB)} TB / ${round2(result.effectiveUsableTB * TB_TO_TiB)} TiB`}
-              highlight
-              bold
-              sub="plan workloads against this (usable data, not footprint)"
-            />
+          {!isDefaultThreeWay && (
+            <>
+              <Row label="Comparison, not selected: Three-Way Mirror efficiency" value="33.3% (1 usable ÷ 3 footprint)" />
+              <Row
+                label="Comparison, not selected: Effective usable data, Three-Way Mirror"
+                value={`${threeWayEffectiveTB} TB / ${round2(threeWayEffectiveTB * TB_TO_TiB)} TiB`}
+                sub="usable data space"
+              />
+            </>
+          )}
+          {!isDefaultTwoWay && (
+            <>
+              <Row label="Comparison, not selected: Two-Way Mirror efficiency" value="50.0% (1 usable ÷ 2 footprint)" />
+              <Row
+                label="Comparison, not selected: Effective usable data, Two-Way Mirror"
+                value={`${twoWayEffectiveTB} TB / ${round2(twoWayEffectiveTB * TB_TO_TiB)} TiB`}
+                sub="usable data space"
+              />
+            </>
           )}
         </tbody>
       </table>
