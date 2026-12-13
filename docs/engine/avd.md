@@ -10,10 +10,13 @@ Surveyor now supports multiple AVD host pools in a single planning model. Each p
 - concurrent users
 - workload type
 - session model
+- session host size (vCPU and memory per host) and how hosts are counted
 - profile size override
 - Office Container settings
 - data disk per host
 - profile storage location
+
+The session host size defaults to the workload preset (Medium: 4 vCPU / 16 GiB). Change it and the users per host follow the CPU and memory each user needs. A pool is sized either by **users per host** (derived from the host size, or entered) or by a **host count** you enter. The fit check uses the chosen size and fails when one session host is larger than one machine.
 
 Aggregate AVD results sum compute and Azure Local-hosted storage across all pools while keeping externally hosted profile and Office Container storage separate.
 
@@ -35,11 +38,11 @@ That split is intentional and correct for Azure Virtual Desktop planning. Aggreg
 
 Surveyor now distinguishes between AVD storage that lives on the Azure Local cluster and storage that lives elsewhere:
 
-- `s2d` pools count profile and Office Container storage into AVD cluster totals
-- `sofs`, `azure-files`, and `external` pools keep that profile-related storage out of the Azure Local AVD storage total
+- `sofs` (a Scale-Out File Server guest cluster) and `cluster-volume` (an SMB share on a cluster volume served by a file server VM you model separately) pools count profile and Office Container storage into the cluster totals
+- `azure-files` and `external` pools keep that profile-related storage out of the Azure Local AVD storage total
 - externally hosted profile and Office Container demand is surfaced separately as `totalExternalStorageTB`
 
-This prevents Azure Files, SOFS-backed, or third-party NAS profile storage from being double-counted as local cluster capacity.
+This prevents Azure Files or third-party NAS profile storage from being double-counted as local cluster capacity. Older saved plans that used the retired `s2d` location open as `sofs`.
 
 ## Profile size sync with SOFS
 

@@ -26,7 +26,7 @@ Workload Planning combines included individual VMs, optional measured demand, qu
 
 - [Planning areas and project workflows](./guide/planning-areas.md)
 - [Capacity model](./engine/capacity.md) and [volume sizing](./engine/volumes.md)
-- [Workload calculations](./engine/workloads.md) and [compute](./engine/compute.md)
+- [Workload calculations](./engine/workloads.md), [compute](./engine/compute.md) and [GPU modelling](./engine/gpu.md)
 - [OEM presets and sources](./reference/oem-presets.md)
 - [Saved projects and plan manifests](./reference/plan-manifest.md) and their [JSON Schemas](./reference/plan-manifest.md#json-schemas)
 - [Sizing handoff](./reference/sizing-handoff.md): the sized cluster for Azure Local Trailwright
