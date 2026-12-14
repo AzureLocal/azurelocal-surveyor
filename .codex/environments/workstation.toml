@@ -1,0 +1,20 @@
+version = 1
+name = "Workstation"
+
+[setup]
+script = "npm ci"
+
+[[actions]]
+name = "test"
+icon = "test"
+command = "npm run test"
+
+[[actions]]
+name = "typecheck"
+icon = "tool"
+command = "npm run typecheck"
+
+[[actions]]
+name = "build"
+icon = "tool"
+command = "npm run build"
