@@ -21,6 +21,6 @@ The GPU engine lives in `src/engine/gpu.ts`, with the inputs in `src/components/
 - Warns that DDA VMs cannot live migrate, and that GPU-P needs the same GPU model and one partition count across the cluster.
 - A custom GPU is not checked against the Azure Local supported GPU list; confirm support in the Azure Local catalog.
 
-The model list and limits follow Microsoft Learn, [Prepare GPUs for Azure Local](https://learn.microsoft.com/azure/azure-local/manage/gpu-preparation). The GPU inputs appear in the Markdown, PDF and Excel reports, the final report and the plan manifest, and the optional `gpu` block of the [sizing handoff](../reference/sizing-handoff.md).
+The model list and limits follow Microsoft Learn, [Prepare GPUs for Azure Local](https://learn.microsoft.com/azure/azure-local/manage/gpu-preparation?view=azloc-2611). The GPU inputs appear in the Markdown, PDF and Excel reports, the final report and the plan manifest, and the optional `gpu` block of the [sizing handoff](../reference/sizing-handoff.md).
 
 Not claimed: GPU performance, driver or host configuration, or that a GPU fits a given server chassis or power budget.

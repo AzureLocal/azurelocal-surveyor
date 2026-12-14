@@ -51,7 +51,7 @@ Already deployed your cluster? Use [Azure Local S2DCartographer](https://github.
 
 Unreleased work on `main` (see the changelog's Unreleased section) adds the sizing handoff, GPU workload modelling ([guide](docs/engine/gpu.md)), AVD session host size and a cluster volume profile location ([guide](docs/engine/avd.md)), and [Size from Requirements](docs/guide/size-from-requirements.md). The table below covers 2.9.0 only. Unreleased work moves the planning basis to Azure Local 12.2611.
 
-Surveyor 2.9.0 plans against **Azure Local 12.2609 (latest)**. Every platform rule it encodes is listed with its Microsoft Learn link and verification date on the in-app References page.
+Surveyor 2.9.0 shipped against Azure Local 12.2609; `main` now plans against **Azure Local 12.2611 (latest)** (`RELEASE_LABEL` in `src/engine/facts.ts`). Every platform rule it encodes is listed with its Microsoft Learn link and verification date on the in-app References page.
 
 | Area | What changed |
 |---|---|
@@ -143,6 +143,17 @@ Surveyor (sizing handoff) -> Trailwright (infrastructure.yml) -> hardware discov
 | In (as built) | What was built | The environment's `infrastructure.yml` (schema 5), pasted into **Compare with as-built hardware**; YAML or JSON. The older small as-built JSON still works |
 
 Surveyor reads the file in the browser and uploads nothing. The sizing handoff carries no names, addresses, ports, identity or Azure details; Trailwright asks for those (and for the network ports), and hardware discovery fills the serial numbers and MAC addresses.
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| `npm install` fails fetching `xlsx` | The package is a pinned tarball from `cdn.sheetjs.com`; allow HTTPS to it and to the npm registry |
+| The app opens to a blank page in dev | Use the base path: `http://localhost:5173/azurelocal-surveyor/` |
+| Old settings keep coming back | Plans live in the browser's local storage. On return the app asks **Keep my settings** or **Start fresh**; Start fresh resets both areas |
+| Trailwright refuses the handoff | It reads schema 1.x only; re-export from **Reports & Exports** rather than editing the file. See [sizing handoff](docs/reference/sizing-handoff.md) |
+| The as-built comparison reads nothing | Paste the whole `infrastructure.yml` (schema 5) or the small as-built JSON; see [as-built comparison](docs/guide/as-built-fit.md) |
+| A project file will not open | Open a storage project in Storage Sizing and a workload project in Workload Planning; the preview shows the reason |
 
 ## Exporting
 
